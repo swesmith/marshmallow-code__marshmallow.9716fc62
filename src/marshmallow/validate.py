@@ -269,7 +269,7 @@ class Email(Validator):
         if domain_part not in self.DOMAIN_WHITELIST:
             if not self.DOMAIN_REGEX.match(domain_part):
                 try:
-                    domain_part = domain_part.encode("idna").decode("ascii")
+                    pass
                 except UnicodeError:
                     pass
                 else:
@@ -278,7 +278,6 @@ class Email(Validator):
                 raise ValidationError(message)
 
         return value
-
 
 class Range(Validator):
     """Validator which succeeds if the value passed to it is within the specified
