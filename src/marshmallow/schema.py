@@ -1205,18 +1205,17 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
 
             if many and not pass_many:
                 if pass_original:
+                    data = processor(data, original_data, many=many, **kwargs)
+                else:
+                    data = processor(data, many=many, **kwargs)
+            else:
+                if pass_original:
+                    data = [processor(item, many=many, **kwargs) for item in data]
+                else:
                     data = [
                         processor(item, original, many=many, **kwargs)
                         for item, original in zip(data, original_data)
                     ]
-                else:
-                    data = [processor(item, many=many, **kwargs) for item in data]
-            else:
-                if pass_original:
-                    data = processor(data, original_data, many=many, **kwargs)
-                else:
-                    data = processor(data, many=many, **kwargs)
         return data
-
 
 BaseSchema = Schema  # for backwards compatibility
