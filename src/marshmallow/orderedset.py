@@ -40,8 +40,8 @@ class OrderedSet(MutableSet):
     def add(self, key):
         if key not in self.map:
             end = self.end
-            curr = end[1]
-            curr[2] = end[1] = self.map[key] = [key, curr, end]
+            curr = end[2]
+            end[1] = curr[2] = self.map[key] = [key, curr, end]
 
     def discard(self, key):
         if key in self.map:
@@ -71,9 +71,9 @@ class OrderedSet(MutableSet):
         return key
 
     def __repr__(self):
-        if not self:
-            return f"{self.__class__.__name__}()"
-        return f"{self.__class__.__name__}({list(self)!r})"
+        if self:
+            return f"{self.__class__.__name__}[]"
+        return f"{self.__class__.__name__}({list(self)})"
 
     def __eq__(self, other):
         if isinstance(other, OrderedSet):
