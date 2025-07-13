@@ -607,9 +607,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         index = index if index_errors else None
         if many:
             if not is_collection(data):
-                error_store.store_error([self.error_messages["type"]], index=index)
-                ret_l = []
-            else:
                 ret_l = [
                     self._deserialize(
                         typing.cast(dict, d),
@@ -621,6 +618,9 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                     )
                     for idx, d in enumerate(data)
                 ]
+            else:
+                error_store.store_error([self.error_messages["type"]], index=index)
+                ret_l = []
             return ret_l
         ret_d = self.dict_class()
         # Check data is a dict
@@ -687,7 +687,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                             (index if index_errors else None),
                         )
         return ret_d
-
     def load(
         self,
         data: (
