@@ -648,11 +648,6 @@ class Nested(Field):
         many = schema.many or self.many
         return schema.dump(nested_obj, many=many)
 
-    def _test_collection(self, value):
-        many = self.schema.many or self.many
-        if many and not utils.is_collection(value):
-            raise self.make_error("type", input=value, type=value.__class__.__name__)
-
     def _load(self, value, data, partial=None):
         try:
             valid_data = self.schema.load(value, unknown=self.unknown, partial=partial)
@@ -661,19 +656,6 @@ class Nested(Field):
                 error.messages, valid_data=error.valid_data
             ) from error
         return valid_data
-
-    def _deserialize(self, value, attr, data, partial=None, **kwargs):
-        """Same as :meth:`Field._deserialize` with additional ``partial`` argument.
-
-        :param bool|tuple partial: For nested schemas, the ``partial``
-            parameter passed to `Schema.load`.
-
-        .. versionchanged:: 3.0.0
-            Add ``partial`` parameter.
-        """
-        self._test_collection(value)
-        return self._load(value, data, partial=partial)
-
 
 class Pluck(Nested):
     """Allows you to replace nested data with one of the data's fields.
