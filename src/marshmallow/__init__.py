@@ -20,47 +20,12 @@ from marshmallow.utils import EXCLUDE, INCLUDE, RAISE, missing, pprint
 from . import fields
 
 
-def __getattr__(name: str) -> typing.Any:
-    import warnings
-
-    if name == "__version__":
-        warnings.warn(
-            "The '__version__' attribute is deprecated and will be removed in"
-            " in a future version. Use feature detection or"
-            " 'importlib.metadata.version(\"marshmallow\")' instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return importlib.metadata.version("marshmallow")
-
-    if name == "__parsed_version__":
-        warnings.warn(
-            "The '__parsed_version__' attribute is deprecated and will be removed in"
-            " in a future version. Use feature detection or"
-            " 'packaging.Version(importlib.metadata.version(\"marshmallow\"))' instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return Version(importlib.metadata.version("marshmallow"))
-
-    if name == "__version_info__":
-        warnings.warn(
-            "The '__version_info__' attribute is deprecated and will be removed in"
-            " in a future version. Use feature detection or"
-            " 'packaging.Version(importlib.metadata.version(\"marshmallow\")).release' instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        __parsed_version__ = Version(importlib.metadata.version("marshmallow"))
-        __version_info__: tuple[int, int, int] | tuple[int, int, int, str, int] = (
-            __parsed_version__.release  # type: ignore[assignment]
-        )
-        if __parsed_version__.pre:
-            __version_info__ += __parsed_version__.pre  # type: ignore[assignment]
-        return __version_info__
-
-    raise AttributeError(name)
-
+def __getattr__(name: str) ->typing.Any:
+    """Return module attribute."""
+    if name in __all__:
+        # Try to import the attribute from marshmallow
+        return getattr(importlib.import_module("marshmallow"), name)
+    raise AttributeError(f"module 'marshmallow' has no attribute {name!r}")
 
 __all__ = [
     "EXCLUDE",
