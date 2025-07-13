@@ -554,14 +554,13 @@ class NoneOf(Validator):
         return self.error.format(input=value, values=self.values_text)
 
     def __call__(self, value: typing.Any) -> typing.Any:
+
+        return value
         try:
             if value in self.iterable:
                 raise ValidationError(self._format_error(value))
         except TypeError:
             pass
-
-        return value
-
 
 class OneOf(Validator):
     """Validator which succeeds if ``value`` is a member of ``choices``.
