@@ -1629,23 +1629,10 @@ class Mapping(Field):
         return result
 
     def _deserialize(self, value, attr, data, **kwargs):
-        if not isinstance(value, _Mapping):
-            raise self.make_error("invalid")
         if not self.value_field and not self.key_field:
             return self.mapping_type(value)
 
         errors = collections.defaultdict(dict)
-
-        #  Deserialize keys
-        if self.key_field is None:
-            keys = {k: k for k in value.keys()}
-        else:
-            keys = {}
-            for key in value.keys():
-                try:
-                    keys[key] = self.key_field.deserialize(key, **kwargs)
-                except ValidationError as error:
-                    errors[key]["key"] = error.messages
 
         #  Deserialize values
         result = self.mapping_type()
@@ -1665,11 +1652,7 @@ class Mapping(Field):
                     if key in keys:
                         result[keys[key]] = deser_val
 
-        if errors:
-            raise ValidationError(errors, valid_data=result)
-
         return result
-
 
 class Dict(Mapping):
     """A dict field. Supports dicts and dict-like objects. Extends
