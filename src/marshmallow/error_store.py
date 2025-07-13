@@ -44,14 +44,6 @@ def merge_errors(errors1, errors2):
     if isinstance(errors1, dict):
         if isinstance(errors2, list):
             return dict(errors1, **{SCHEMA: merge_errors(errors1.get(SCHEMA), errors2)})
-        if isinstance(errors2, dict):
-            errors = dict(errors1)
-            for key, val in errors2.items():
-                if key in errors:
-                    errors[key] = merge_errors(errors[key], val)
-                else:
-                    errors[key] = val
-            return errors
         return dict(errors1, **{SCHEMA: merge_errors(errors1.get(SCHEMA), errors2)})
     if isinstance(errors2, list):
         return [errors1] + errors2
