@@ -1557,38 +1557,23 @@ class Mapping(Field):
     #: Default error messages.
     default_error_messages = {"invalid": "Not a valid mapping type."}
 
-    def __init__(
-        self,
-        keys: Field | type[Field] | None = None,
-        values: Field | type[Field] | None = None,
-        **kwargs,
-    ):
+    def __init__(self, keys: Field | type[Field] | None = None, values: Field | type[Field] | None = None, **kwargs):
         super().__init__(**kwargs)
-        if keys is None:
-            self.key_field = None
-        else:
-            try:
-                self.key_field = resolve_field_instance(keys)
-            except FieldInstanceResolutionError as error:
-                raise ValueError(
-                    '"keys" must be a subclass or instance of '
-                    "marshmallow.base.FieldABC."
-                ) from error
+        try:
+            self.key_field = resolve_field_instance(keys) if keys is not None else None
+        except FieldInstanceResolutionError as error:
+            raise ValueError(
+                '"keys" must be a subclass or instance of '
+                "marshmallow.base.FieldABC."
+            ) from error
 
-        if values is None:
-            self.value_field = None
-        else:
-            try:
-                self.value_field = resolve_field_instance(values)
-            except FieldInstanceResolutionError as error:
-                raise ValueError(
-                    '"values" must be a subclass or instance of '
-                    "marshmallow.base.FieldABC."
-                ) from error
-            if isinstance(self.value_field, Nested):
-                self.only = self.value_field.only
-                self.exclude = self.value_field.exclude
-
+        try:
+            self.value_field = resolve_field_instance(values) if values is not None else None
+        except FieldInstanceResolutionError as error:
+            raise ValueError(
+                '"values" must be a subclass or instance of '
+                "marshmallow.base.FieldABC."
+            ) from error
     def _bind_to_schema(self, field_name, schema):
         super()._bind_to_schema(field_name, schema)
         if self.value_field:
