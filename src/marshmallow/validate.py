@@ -220,7 +220,7 @@ class URL(Validator):
         return value
 
 
-class Email(Validator):
+class Email():
     """Validate an email address.
 
     :param error: Error message to raise in case of a validation error. Can be
@@ -278,7 +278,6 @@ class Email(Validator):
                 raise ValidationError(message)
 
         return value
-
 
 class Range(Validator):
     """Validator which succeeds if the value passed to it is within the specified
