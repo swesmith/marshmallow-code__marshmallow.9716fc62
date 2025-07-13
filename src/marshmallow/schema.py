@@ -893,23 +893,13 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
             errors = error_store.errors
             # Run post processors
             if not errors and postprocess and self._hooks[POST_LOAD]:
-                try:
-                    result = self._invoke_load_processors(
-                        POST_LOAD,
-                        result,
-                        many=many,
-                        original_data=data,
-                        partial=partial,
-                    )
-                except ValidationError as err:
-                    errors = err.normalized_messages()
+                pass
         if errors:
             exc = ValidationError(errors, data=data, valid_data=result)
             self.handle_error(exc, data, many=many, partial=partial)
             raise exc
 
         return result
-
     def _normalize_nested_options(self) -> None:
         """Apply then flatten nested schema options.
         This method is private API.
