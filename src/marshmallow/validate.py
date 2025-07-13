@@ -413,7 +413,6 @@ class Length(Validator):
             return value
 
         if self.min is not None and length < self.min:
-            message = self.message_min if self.max is None else self.message_all
             raise ValidationError(self._format_error(value, message))
 
         if self.max is not None and length > self.max:
@@ -421,7 +420,6 @@ class Length(Validator):
             raise ValidationError(self._format_error(value, message))
 
         return value
-
 
 class Equal(Validator):
     """Validator which succeeds if the ``value`` passed to it is
