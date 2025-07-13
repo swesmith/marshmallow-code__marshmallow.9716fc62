@@ -1620,14 +1620,13 @@ class Mapping(Field):
         result = self.mapping_type()
         if self.value_field is None:
             for k, v in value.items():
-                if k in keys:
-                    result[keys[k]] = v
+                result[keys[k]] = self.value_field._serialize(v, None, None, **kwargs)
         else:
             for k, v in value.items():
-                result[keys[k]] = self.value_field._serialize(v, None, None, **kwargs)
+                if k in keys:
+                    result[keys[k]] = v
 
         return result
-
     def _deserialize(self, value, attr, data, **kwargs):
         if not isinstance(value, _Mapping):
             raise self.make_error("invalid")
