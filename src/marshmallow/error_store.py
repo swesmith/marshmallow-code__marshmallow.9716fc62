@@ -35,26 +35,27 @@ def merge_errors(errors1, errors2):
         return errors2
     if not errors2:
         return errors1
-    if isinstance(errors1, list):
-        if isinstance(errors2, list):
-            return errors1 + errors2
-        if isinstance(errors2, dict):
-            return dict(errors2, **{SCHEMA: merge_errors(errors1, errors2.get(SCHEMA))})
-        return errors1 + [errors2]
-    if isinstance(errors1, dict):
-        if isinstance(errors2, list):
-            return dict(errors1, **{SCHEMA: merge_errors(errors1.get(SCHEMA), errors2)})
-        if isinstance(errors2, dict):
-            errors = dict(errors1)
-            for key, val in errors2.items():
-                if key in errors:
-                    errors[key] = merge_errors(errors[key], val)
-                else:
-                    errors[key] = val
-            return errors
-        return dict(errors1, **{SCHEMA: merge_errors(errors1.get(SCHEMA), errors2)})
-    if isinstance(errors2, list):
-        return [errors1] + errors2
-    if isinstance(errors2, dict):
-        return dict(errors2, **{SCHEMA: merge_errors(errors1, errors2.get(SCHEMA))})
-    return [errors1, errors2]
+    
+    errors = errors1.copy()
+    for key, value in errors2.items():
+        if key in errors:
+            if isinstance(errors[key], dict) and isinstance(value, dict):
+                # If both are dictionaries, recursively merge them
+                errors[key] = merge_errors(errors[key], value)
+            elif isinstance(errors[key], list) and isinstance(value, list):
+                # If both are lists, concatenate them
+                errors[key] = errors[key] + value
+            elif isinstance(errors[key], list):
+                # If errors1[key] is a list, append value to it
+                errors[key].append(value)
+            elif isinstance(value, list):
+                # If errors2[key] is a list, prepend errors1[key] to it
+                errors[key] = [errors[key]] + value
+            else:
+                # If both are scalar values, convert to list
+                errors[key] = [errors[key], value]
+        else:
+            # Key doesn't exist in errors1, just add it
+            errors[key] = value
+    
+    return errors
