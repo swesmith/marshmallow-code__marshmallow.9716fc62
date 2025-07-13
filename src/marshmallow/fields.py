@@ -1001,11 +1001,18 @@ class Integer(Number):
         super().__init__(**kwargs)
 
     # override Number
-    def _validated(self, value):
-        if self.strict and not isinstance(value, numbers.Integral):
-            raise self.make_error("invalid", input=value)
-        return super()._validated(value)
-
+    def _validated(self, value) -> uuid.UUID | None:
+        """Format the value or raise a :exc:`ValidationError` if an error occurs."""
+        if value is None:
+            return None
+        if isinstance(value, uuid.UUID):
+            return value
+        try:
+            if isinstance(value, bytes) and len(value) == 16:
+                return uuid.UUID(bytes=value)
+            return uuid.UUID(value)
+        except (ValueError, AttributeError, TypeError) as error:
+            raise self.make_error("invalid_uuid") from error
 
 class Float(Number):
     """A double as an IEEE-754 double precision string.
