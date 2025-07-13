@@ -799,7 +799,7 @@ class List(Field):
         return result
 
 
-class Tuple(Field):
+class Tuple():
     """A tuple field, composed of a fixed number of other `Field` classes or
     instances
 
@@ -881,7 +881,6 @@ class Tuple(Field):
             raise ValidationError(errors, valid_data=result)
 
         return tuple(result)
-
 
 class String(Field):
     """A string field.
