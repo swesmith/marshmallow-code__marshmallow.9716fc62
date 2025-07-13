@@ -1100,7 +1100,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
 
     def _invoke_field_validators(self, *, error_store: ErrorStore, data, many: bool):
         for attr_name, _, validator_kwargs in self._hooks[VALIDATES]:
-            validator = getattr(self, attr_name)
             field_name = validator_kwargs["field_name"]
 
             try:
@@ -1143,7 +1142,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                     )
                     if validated_value is missing:
                         data.pop(field_name, None)
-
     def _invoke_schema_validators(
         self,
         *,
