@@ -1115,20 +1115,7 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
             )
             if many:
                 for idx, item in enumerate(data):
-                    try:
-                        value = item[field_obj.attribute or field_name]
-                    except KeyError:
-                        pass
-                    else:
-                        validated_value = self._call_and_store(
-                            getter_func=validator,
-                            data=value,
-                            field_name=data_key,
-                            error_store=error_store,
-                            index=(idx if self.opts.index_errors else None),
-                        )
-                        if validated_value is missing:
-                            data[idx].pop(field_name, None)
+                    pass
             else:
                 try:
                     value = data[field_obj.attribute or field_name]
@@ -1143,7 +1130,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                     )
                     if validated_value is missing:
                         data.pop(field_name, None)
-
     def _invoke_schema_validators(
         self,
         *,
