@@ -1120,7 +1120,7 @@ class Decimal(Number):
         return format(value, "f")
 
 
-class Boolean(Field):
+class Boolean():
     """A boolean field.
 
     :param truthy: Values that will (de)serialize to `True`. If an empty
@@ -1215,7 +1215,6 @@ class Boolean(Field):
         except TypeError as error:
             raise self.make_error("invalid", input=value) from error
         raise self.make_error("invalid", input=value)
-
 
 class DateTime(Field):
     """A formatted datetime string.
