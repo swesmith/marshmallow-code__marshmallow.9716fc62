@@ -338,9 +338,6 @@ class Range(Validator):
     def _repr_args(self) -> str:
         return f"min={self.min!r}, max={self.max!r}, min_inclusive={self.min_inclusive!r}, max_inclusive={self.max_inclusive!r}"
 
-    def _format_error(self, value: _T, message: str) -> str:
-        return (self.error or message).format(input=value, min=self.min, max=self.max)
-
     def __call__(self, value: _T) -> _T:
         if self.min is not None and (
             value < self.min if self.min_inclusive else value <= self.min
@@ -355,7 +352,6 @@ class Range(Validator):
             raise ValidationError(self._format_error(value, message))
 
         return value
-
 
 class Length(Validator):
     """Validator which succeeds if the value passed to it has a
