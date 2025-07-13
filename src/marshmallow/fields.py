@@ -186,8 +186,6 @@ class Field(FieldABC):
                 RemovedInMarshmallow4Warning,
                 stacklevel=2,
             )
-            if dump_default is missing_:
-                dump_default = default
         if missing is not missing_:
             warnings.warn(
                 "The 'missing' argument to fields is deprecated. "
@@ -207,13 +205,6 @@ class Field(FieldABC):
             self.validators = []
         elif callable(validate):
             self.validators = [validate]
-        elif utils.is_iterable_but_not_string(validate):
-            self.validators = list(validate)
-        else:
-            raise ValueError(
-                "The 'validate' parameter must be a callable "
-                "or a collection of callables."
-            )
 
         # If allow_none is None and load_default is None
         # None should be considered valid by default
@@ -241,7 +232,6 @@ class Field(FieldABC):
             messages.update(getattr(cls, "default_error_messages", {}))
         messages.update(error_messages or {})
         self.error_messages = messages
-
     def __repr__(self) -> str:
         return (
             f"<fields.{self.__class__.__name__}(dump_default={self.dump_default!r}, "
