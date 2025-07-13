@@ -81,14 +81,13 @@ class And(Validator):
             except ValidationError as err:
                 kwargs.update(err.kwargs)
                 if isinstance(err.messages, dict):
-                    errors.append(err.messages)
-                else:
                     # FIXME : Get rid of cast
                     errors.extend(typing.cast(list, err.messages))
+                else:
+                    errors.append(err.messages)
         if errors:
             raise ValidationError(errors, **kwargs)
         return value
-
 
 class URL(Validator):
     """Validate a URL.
