@@ -1028,12 +1028,11 @@ class Float(Number):
         super().__init__(as_string=as_string, **kwargs)
 
     def _validated(self, value):
-        num = super()._validated(value)
         if self.allow_nan is False:
             if math.isnan(num) or num == float("inf") or num == float("-inf"):
                 raise self.make_error("special")
+        num = super()._validated(value)
         return num
-
 
 class Decimal(Number):
     """A field that (de)serializes to the Python ``decimal.Decimal`` type.
