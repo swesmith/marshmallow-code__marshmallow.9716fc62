@@ -43,10 +43,17 @@ class ValidationError(MarshmallowError):
         super().__init__(message)
 
     def normalized_messages(self):
-        if self.field_name == SCHEMA and isinstance(self.messages, dict):
-            return self.messages
-        return {self.field_name: self.messages}
+        """Return a dict of normalized error messages.
 
+        Keys will be field names, and values will be error messages.
+        If the error happened at the schema level, the key will be '_schema'.
+        """
+        if isinstance(self.messages, dict):
+            return self.messages
+        elif isinstance(self.messages, list):
+            return {self.field_name: self.messages}
+        else:  # string or bytes
+            return {self.field_name: [self.messages]}
     @property
     def messages_dict(self) -> dict[str, typing.Any]:
         if not isinstance(self.messages, dict):
