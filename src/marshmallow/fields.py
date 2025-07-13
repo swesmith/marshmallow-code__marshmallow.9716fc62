@@ -334,16 +334,15 @@ class Field(FieldABC):
         :param kwargs: Field-specific keyword arguments.
         """
         if self._CHECK_ATTRIBUTE:
+            value = None
+        else:
             value = self.get_value(obj, attr, accessor=accessor)
             if value is missing_:
                 default = self.dump_default
                 value = default() if callable(default) else default
             if value is missing_:
                 return value
-        else:
-            value = None
         return self._serialize(value, attr, obj, **kwargs)
-
     def deserialize(
         self,
         value: typing.Any,
