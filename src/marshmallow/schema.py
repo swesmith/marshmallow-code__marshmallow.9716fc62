@@ -835,81 +835,96 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         :param postprocess: Whether to run post_load methods..
         :return: Deserialized data
         """
-        error_store = ErrorStore()
-        errors = {}  # type: dict[str, list[str]]
         many = self.many if many is None else bool(many)
-        unknown = (
-            self.unknown
-            if unknown is None
-            else validate_unknown_parameter_value(unknown)
-        )
-        if partial is None:
-            partial = self.partial
-        # Run preprocessors
+        unknown = self.unknown if unknown is None else unknown
+        partial = self.partial if partial is None else partial
+    
+        error_store = ErrorStore()
+    
+        # Apply pre_load processors
         if self._hooks[PRE_LOAD]:
             try:
-                processed_data = self._invoke_load_processors(
+                data = self._invoke_load_processors(
                     PRE_LOAD, data, many=many, original_data=data, partial=partial
                 )
             except ValidationError as err:
-                errors = err.normalized_messages()
-                result = None  # type: list | dict | None
-        else:
-            processed_data = data
-        if not errors:
-            # Deserialize data
+                error_store.store_error(err.messages)
+                exc = ValidationError(
+                    error_store.errors,
+                    data=data,
+                    valid_data=error_store.valid_data,
+                )
+                self.handle_error(exc, data, many=many, partial=partial)
+                raise exc
+    
+        # Deserialize data
+        try:
             result = self._deserialize(
-                processed_data,
-                error_store=error_store,
-                many=many,
-                partial=partial,
-                unknown=unknown,
+                data, error_store=error_store, many=many, partial=partial, unknown=unknown
             )
-            # Run field-level validation
-            self._invoke_field_validators(
-                error_store=error_store, data=result, many=many
+        except ValidationError as error:
+            self.handle_error(error, data, many=many, partial=partial)
+            raise error
+    
+        # Run schema-level validators
+        if error_store.errors:
+            exc = ValidationError(
+                error_store.errors,
+                data=data,
+                valid_data=result,
             )
-            # Run schema-level validation
-            if self._hooks[VALIDATES_SCHEMA]:
-                field_errors = bool(error_store.errors)
-                self._invoke_schema_validators(
-                    error_store=error_store,
-                    pass_many=True,
-                    data=result,
-                    original_data=data,
-                    many=many,
-                    partial=partial,
-                    field_errors=field_errors,
-                )
-                self._invoke_schema_validators(
-                    error_store=error_store,
-                    pass_many=False,
-                    data=result,
-                    original_data=data,
-                    many=many,
-                    partial=partial,
-                    field_errors=field_errors,
-                )
-            errors = error_store.errors
-            # Run post processors
-            if not errors and postprocess and self._hooks[POST_LOAD]:
-                try:
-                    result = self._invoke_load_processors(
-                        POST_LOAD,
-                        result,
-                        many=many,
-                        original_data=data,
-                        partial=partial,
-                    )
-                except ValidationError as err:
-                    errors = err.normalized_messages()
-        if errors:
-            exc = ValidationError(errors, data=data, valid_data=result)
             self.handle_error(exc, data, many=many, partial=partial)
             raise exc
-
+    
+        # Run field validators
+        self._invoke_field_validators(error_store=error_store, data=result, many=many)
+    
+        # Run schema validators
+        self._invoke_schema_validators(
+            error_store=error_store,
+            pass_many=False,
+            data=result,
+            original_data=data,
+            many=many,
+            partial=partial,
+        )
+        self._invoke_schema_validators(
+            error_store=error_store,
+            pass_many=True,
+            data=result,
+            original_data=data,
+            many=many,
+            partial=partial,
+            field_errors=bool(error_store.errors),
+        )
+    
+        # Handle errors
+        if error_store.errors:
+            exc = ValidationError(
+                error_store.errors,
+                data=data,
+                valid_data=result,
+            )
+            self.handle_error(exc, data, many=many, partial=partial)
+            raise exc
+    
+        # Apply post_load processors
+        if postprocess and self._hooks[POST_LOAD]:
+            try:
+                result = self._invoke_load_processors(
+                    POST_LOAD, result, many=many, original_data=data, partial=partial
+                )
+            except ValidationError as err:
+                error_store.store_error(err.messages)
+                exc = ValidationError(
+                    error_store.errors,
+                    data=data,
+                    valid_data=result,
+                )
+                self.handle_error(exc, data, many=many, partial=partial)
+                raise exc
+    
         return result
-
     def _normalize_nested_options(self) -> None:
         """Apply then flatten nested schema options.
         This method is private API.
