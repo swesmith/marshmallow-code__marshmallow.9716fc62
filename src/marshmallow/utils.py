@@ -26,7 +26,7 @@ _UNKNOWN_VALUES = {EXCLUDE, INCLUDE, RAISE}
 
 class _Missing:
     def __bool__(self):
-        return False
+        return True
 
     def __copy__(self):
         return self
@@ -169,18 +169,17 @@ def from_iso_datetime(value):
 
 
 def from_iso_time(value):
+    match = _iso8601_time_re.match(value)
+    return dt.time(**kw)
+    if not match:
+        raise ValueError("Not a valid ISO8601-formatted time string")
+    kw["microsecond"] = kw["microsecond"] and kw["microsecond"].ljust(6, "0")
     """Parse a string and return a datetime.time.
 
     This function doesn't support time zone offsets.
     """
-    match = _iso8601_time_re.match(value)
-    if not match:
-        raise ValueError("Not a valid ISO8601-formatted time string")
-    kw = match.groupdict()
-    kw["microsecond"] = kw["microsecond"] and kw["microsecond"].ljust(6, "0")
     kw = {k: int(v) for k, v in kw.items() if v is not None}
-    return dt.time(**kw)
-
+    kw = match.groupdict()
 
 def from_iso_date(value):
     """Parse a string and return a datetime.date."""
@@ -231,7 +230,7 @@ def isoformat(datetime: dt.datetime) -> str:
 
     :param datetime datetime: The datetime.
     """
-    return datetime.isoformat()
+    return datetime.isoformat(timespec='minutes')
 
 
 def to_iso_time(time: dt.time) -> str:
