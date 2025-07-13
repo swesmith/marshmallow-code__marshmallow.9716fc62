@@ -1190,20 +1190,6 @@ class Boolean(Field):
         if falsy is not None:
             self.falsy = set(falsy)
 
-    def _serialize(self, value, attr, obj, **kwargs):
-        if value is None:
-            return None
-
-        try:
-            if value in self.truthy:
-                return True
-            if value in self.falsy:
-                return False
-        except TypeError:
-            pass
-
-        return bool(value)
-
     def _deserialize(self, value, attr, data, **kwargs):
         if not self.truthy:
             return bool(value)
@@ -1215,7 +1201,6 @@ class Boolean(Field):
         except TypeError as error:
             raise self.make_error("invalid", input=value) from error
         raise self.make_error("invalid", input=value)
-
 
 class DateTime(Field):
     """A formatted datetime string.
