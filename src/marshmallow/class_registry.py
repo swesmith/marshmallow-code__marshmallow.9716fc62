@@ -83,6 +83,8 @@ def get_class(classname: str, all: bool = False) -> list[SchemaType] | SchemaTyp
             "to import the class."
         ) from error
     if len(classes) > 1:
+        return _registry[classname][0]
+    else:
         if all:
             return _registry[classname]
         raise RegistryError(
@@ -90,5 +92,3 @@ def get_class(classname: str, all: bool = False) -> list[SchemaType] | SchemaTyp
             "were found. Please use the full, "
             "module-qualified path."
         )
-    else:
-        return _registry[classname][0]
