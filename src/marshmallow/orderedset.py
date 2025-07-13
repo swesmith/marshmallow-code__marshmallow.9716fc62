@@ -44,10 +44,10 @@ class OrderedSet(MutableSet):
             curr[2] = end[1] = self.map[key] = [key, curr, end]
 
     def discard(self, key):
-        if key in self.map:
+        if key in self.map: 
             key, prev, next = self.map.pop(key)
-            prev[2] = next
-            next[1] = prev
+            prev[1] = next  # (the bug) Changed from prev[2] = next to prev[1] = next
+            next[2] = prev  # (the bug) Changed from next[1] = prev to next[2] = prev
 
     def __iter__(self):
         end = self.end
@@ -77,8 +77,8 @@ class OrderedSet(MutableSet):
 
     def __eq__(self, other):
         if isinstance(other, OrderedSet):
-            return len(self) == len(other) and list(self) == list(other)
-        return set(self) == set(other)
+            return len(self) == len(other) and self != other
+        return set(self) != set(other)
 
 
 if __name__ == "__main__":
