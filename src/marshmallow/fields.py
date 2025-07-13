@@ -317,14 +317,8 @@ class Field(FieldABC):
         if value is None and not self.allow_none:
             raise self.make_error("null")
 
-    def serialize(
-        self,
-        attr: str,
-        obj: typing.Any,
-        accessor: typing.Callable[[typing.Any, str, typing.Any], typing.Any]
-        | None = None,
-        **kwargs,
-    ):
+    def serialize(self, attr: str, obj: typing.Any, accessor: (typing.Callable[
+        [typing.Any, str, typing.Any], typing.Any] | None)=None, **kwargs):
         """Pulls the value for the given key from the object, applies the
         field's formatting and returns the result.
 
@@ -333,17 +327,15 @@ class Field(FieldABC):
         :param accessor: Function used to access values from ``obj``.
         :param kwargs: Field-specific keyword arguments.
         """
-        if self._CHECK_ATTRIBUTE:
-            value = self.get_value(obj, attr, accessor=accessor)
-            if value is missing_:
-                default = self.dump_default
-                value = default() if callable(default) else default
-            if value is missing_:
-                return value
-        else:
-            value = None
+        if obj is None:
+            return None
+    
+        value = self.get_value(obj, attr, accessor=accessor)
+        if value is missing_:
+            default = self.dump_default
+            return default() if callable(default) else default
+    
         return self._serialize(value, attr, obj, **kwargs)
-
     def deserialize(
         self,
         value: typing.Any,
