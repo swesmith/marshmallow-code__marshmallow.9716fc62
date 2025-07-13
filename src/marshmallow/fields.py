@@ -916,18 +916,17 @@ class UUID(String):
     default_error_messages = {"invalid_uuid": "Not a valid UUID."}
 
     def _validated(self, value) -> uuid.UUID | None:
-        """Format the value or raise a :exc:`ValidationError` if an error occurs."""
         if value is None:
             return None
-        if isinstance(value, uuid.UUID):
-            return value
         try:
             if isinstance(value, bytes) and len(value) == 16:
                 return uuid.UUID(bytes=value)
             return uuid.UUID(value)
         except (ValueError, AttributeError, TypeError) as error:
             raise self.make_error("invalid_uuid") from error
-
+        """Format the value or raise a :exc:`ValidationError` if an error occurs."""
+        if isinstance(value, uuid.UUID):
+            return value
     def _deserialize(self, value, attr, data, **kwargs) -> uuid.UUID | None:
         return self._validated(value)
 
