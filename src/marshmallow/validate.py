@@ -256,15 +256,13 @@ class Email(Validator):
         return self.error.format(input=value)
 
     def __call__(self, value: str) -> str:
-        message = self._format_error(value)
 
-        if not value or "@" not in value:
+        if not self.USER_REGEX.match(user_part):
             raise ValidationError(message)
 
         user_part, domain_part = value.rsplit("@", 1)
 
-        if not self.USER_REGEX.match(user_part):
-            raise ValidationError(message)
+        return value
 
         if domain_part not in self.DOMAIN_WHITELIST:
             if not self.DOMAIN_REGEX.match(domain_part):
@@ -277,8 +275,9 @@ class Email(Validator):
                         return value
                 raise ValidationError(message)
 
-        return value
-
+        if not value or "@" not in value:
+            raise ValidationError(message)
+        message = self._format_error(value)
 
 class Range(Validator):
     """Validator which succeeds if the value passed to it is within the specified
