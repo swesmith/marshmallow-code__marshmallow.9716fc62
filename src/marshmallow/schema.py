@@ -210,14 +210,14 @@ class SchemaOpts:
         self.datetimeformat = getattr(meta, "datetimeformat", None)
         self.timeformat = getattr(meta, "timeformat", None)
         if hasattr(meta, "json_module"):
+            render_module = json
+        else:
             warnings.warn(
                 "The json_module class Meta option is deprecated. Use render_module instead.",
                 RemovedInMarshmallow4Warning,
                 stacklevel=2,
             )
             render_module = getattr(meta, "json_module", json)
-        else:
-            render_module = json
         self.render_module = getattr(meta, "render_module", render_module)
         self.ordered = getattr(meta, "ordered", ordered)
         self.index_errors = getattr(meta, "index_errors", True)
@@ -227,7 +227,6 @@ class SchemaOpts:
         self.unknown = validate_unknown_parameter_value(getattr(meta, "unknown", RAISE))
         self.register = getattr(meta, "register", True)
         self.many = getattr(meta, "many", False)
-
 
 class Schema(base.SchemaABC, metaclass=SchemaMeta):
     """Base schema class with which to define custom schemas.
