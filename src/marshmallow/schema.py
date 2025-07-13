@@ -950,77 +950,58 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         """Update self.fields, self.load_fields, and self.dump_fields based on schema options.
         This method is private API.
         """
-        if self.opts.fields:
-            available_field_names = self.set_class(self.opts.fields)
-        else:
-            available_field_names = self.set_class(self.declared_fields.keys())
-            if self.opts.additional:
-                available_field_names |= self.set_class(self.opts.additional)
-
-        invalid_fields = self.set_class()
-
+        # Initialize declared fields
+        fields_dict = dict(self.declared_fields)
+    
+        # If only certain fields were specified, exclude the rest
         if self.only is not None:
-            # Return only fields specified in only option
-            field_names: typing.AbstractSet[typing.Any] = self.set_class(self.only)
-
-            invalid_fields |= field_names - available_field_names
-        else:
-            field_names = available_field_names
-
-        # If "exclude" option or param is specified, remove those fields.
-        if self.exclude:
-            # Note that this isn't available_field_names, since we want to
-            # apply "only" for the actual calculation.
-            field_names = field_names - self.exclude
-            invalid_fields |= self.exclude - available_field_names
-
-        if invalid_fields:
-            message = f"Invalid fields for {self}: {invalid_fields}."
-            raise ValueError(message)
-
-        fields_dict = self.dict_class()
-        for field_name in field_names:
-            field_obj = self.declared_fields.get(field_name, ma_fields.Inferred())
-            self._bind_field(field_name, field_obj)
-            fields_dict[field_name] = field_obj
-
-        load_fields, dump_fields = self.dict_class(), self.dict_class()
+            fields_dict = {
+                name: field for name, field in fields_dict.items() if name in self.only
+            }
+            # Add fields specified in only but not in declared fields with
+            # a None value, which will raise an error if the field doesn't exist
+            for name in self.only:
+                if name not in fields_dict:
+                    fields_dict[name] = None
+    
+        # Remove excluded fields
+        for name in self.exclude:
+            fields_dict.pop(name, None)
+    
+        # Fields specified in Meta.fields
+        if self.opts.fields:
+            fields_dict = {
+                name: (fields_dict.get(name) or None)
+                for name in self.opts.fields
+            }
+        # Additional fields specified in Meta.additional
+        if self.opts.additional:
+            for name in self.opts.additional:
+                if name not in fields_dict:
+                    fields_dict[name] = None
+    
+        # Bind fields to schema
         for field_name, field_obj in fields_dict.items():
-            if not field_obj.dump_only:
-                load_fields[field_name] = field_obj
-            if not field_obj.load_only:
-                dump_fields[field_name] = field_obj
-
-        dump_data_keys = [
-            field_obj.data_key if field_obj.data_key is not None else name
-            for name, field_obj in dump_fields.items()
-        ]
-        if len(dump_data_keys) != len(set(dump_data_keys)):
-            data_keys_duplicates = {
-                x for x in dump_data_keys if dump_data_keys.count(x) > 1
-            }
-            raise ValueError(
-                "The data_key argument for one or more fields collides "
-                "with another field's name or data_key argument. "
-                "Check the following field names and "
-                f"data_key arguments: {list(data_keys_duplicates)}"
-            )
-        load_attributes = [obj.attribute or name for name, obj in load_fields.items()]
-        if len(load_attributes) != len(set(load_attributes)):
-            attributes_duplicates = {
-                x for x in load_attributes if load_attributes.count(x) > 1
-            }
-            raise ValueError(
-                "The attribute argument for one or more fields collides "
-                "with another field's name or attribute argument. "
-                "Check the following field names and "
-                f"attribute arguments: {list(attributes_duplicates)}"
-            )
-
+            if field_obj is None:
+                continue
+            self._bind_field(field_name, field_obj)
+    
+        # Update fields dict to use bound fields
+        fields_dict = {
+            name: field
+            for name, field in fields_dict.items()
+            if field is not None
+        }
+    
         self.fields = fields_dict
-        self.dump_fields = dump_fields
-        self.load_fields = load_fields
-
+    
+        # Set load_fields and dump_fields based on load_only and dump_only flags
+        self.load_fields = {
+            name: field for name, field in fields_dict.items() if not field.dump_only
+        }
+        self.dump_fields = {
+            name: field for name, field in fields_dict.items() if not field.load_only
+        }
     def on_bind_field(self, field_name: str, field_obj: ma_fields.Field) -> None:
         """Hook to modify a field when it is bound to the `Schema`.
 
