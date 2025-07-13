@@ -409,9 +409,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         messages.update(self.error_messages or {})
         self.error_messages = messages
 
-    def __repr__(self) -> str:
-        return f"<{self.__class__.__name__}(many={self.many})>"
-
     @property
     def dict_class(self) -> type[dict]:
         if self.ordered:
@@ -1098,52 +1095,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         )
         return data
 
-    def _invoke_field_validators(self, *, error_store: ErrorStore, data, many: bool):
-        for attr_name, _, validator_kwargs in self._hooks[VALIDATES]:
-            validator = getattr(self, attr_name)
-            field_name = validator_kwargs["field_name"]
-
-            try:
-                field_obj = self.fields[field_name]
-            except KeyError as error:
-                if field_name in self.declared_fields:
-                    continue
-                raise ValueError(f'"{field_name}" field does not exist.') from error
-
-            data_key = (
-                field_obj.data_key if field_obj.data_key is not None else field_name
-            )
-            if many:
-                for idx, item in enumerate(data):
-                    try:
-                        value = item[field_obj.attribute or field_name]
-                    except KeyError:
-                        pass
-                    else:
-                        validated_value = self._call_and_store(
-                            getter_func=validator,
-                            data=value,
-                            field_name=data_key,
-                            error_store=error_store,
-                            index=(idx if self.opts.index_errors else None),
-                        )
-                        if validated_value is missing:
-                            data[idx].pop(field_name, None)
-            else:
-                try:
-                    value = data[field_obj.attribute or field_name]
-                except KeyError:
-                    pass
-                else:
-                    validated_value = self._call_and_store(
-                        getter_func=validator,
-                        data=value,
-                        field_name=data_key,
-                        error_store=error_store,
-                    )
-                    if validated_value is missing:
-                        data.pop(field_name, None)
-
     def _invoke_schema_validators(
         self,
         *,
@@ -1217,6 +1168,5 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                 else:
                     data = processor(data, many=many, **kwargs)
         return data
-
 
 BaseSchema = Schema  # for backwards compatibility
