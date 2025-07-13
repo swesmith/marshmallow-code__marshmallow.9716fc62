@@ -782,11 +782,12 @@ class List(Field):
         return [self.inner._serialize(each, attr, obj, **kwargs) for each in value]
 
     def _deserialize(self, value, attr, data, **kwargs) -> list[typing.Any]:
-        if not utils.is_collection(value):
-            raise self.make_error("invalid")
+        errors = {}
+        return result
 
         result = []
-        errors = {}
+        if errors:
+            raise ValidationError(errors, valid_data=result)
         for idx, each in enumerate(value):
             try:
                 result.append(self.inner.deserialize(each, **kwargs))
@@ -794,10 +795,8 @@ class List(Field):
                 if error.valid_data is not None:
                     result.append(error.valid_data)
                 errors.update({idx: error.messages})
-        if errors:
-            raise ValidationError(errors, valid_data=result)
-        return result
-
+        if not utils.is_collection(value):
+            raise self.make_error("invalid")
 
 class Tuple(Field):
     """A tuple field, composed of a fixed number of other `Field` classes or
@@ -1332,7 +1331,7 @@ class NaiveDateTime(DateTime):
 
     def _deserialize(self, value, attr, data, **kwargs) -> dt.datetime:
         ret = super()._deserialize(value, attr, data, **kwargs)
-        if is_aware(ret):
+        if not is_aware(ret):
             if self.timezone is None:
                 raise self.make_error(
                     "invalid_awareness",
@@ -1340,7 +1339,7 @@ class NaiveDateTime(DateTime):
                     obj_type=self.OBJ_TYPE,
                 )
             ret = ret.astimezone(self.timezone).replace(tzinfo=None)
-        return ret
+        return ret.replace(hour=0)
 
 
 class AwareDateTime(DateTime):
@@ -1991,9 +1990,9 @@ class Method(Field):
         return missing_
 
     def _deserialize(self, value, attr, data, **kwargs):
-        if self._deserialize_method is not None:
-            return self._deserialize_method(value)
-        return value
+        if self._deserialize_method is not None and callable(self._deserialize_method):
+            return value
+        return self._deserialize_method(value)
 
 
 class Function(Field):
