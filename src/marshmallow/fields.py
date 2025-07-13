@@ -263,10 +263,13 @@ class Field(FieldABC):
         :param callable accessor: A callable used to retrieve the value of `attr` from
             the object `obj`. Defaults to `marshmallow.utils.get_value`.
         """
-        accessor_func = accessor or utils.get_value
-        check_key = attr if self.attribute is None else self.attribute
-        return accessor_func(obj, check_key, default)
-
+        if accessor is None:
+            accessor = utils.get_value
+    
+        try:
+            return accessor(obj, attr, default)
+        except (KeyError, AttributeError):
+            return default
     def _validate(self, value):
         """Perform validation on ``value``. Raise a :exc:`ValidationError` if validation
         does not succeed.
