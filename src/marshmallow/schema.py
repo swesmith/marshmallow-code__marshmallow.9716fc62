@@ -845,17 +845,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         )
         if partial is None:
             partial = self.partial
-        # Run preprocessors
-        if self._hooks[PRE_LOAD]:
-            try:
-                processed_data = self._invoke_load_processors(
-                    PRE_LOAD, data, many=many, original_data=data, partial=partial
-                )
-            except ValidationError as err:
-                errors = err.normalized_messages()
-                result = None  # type: list | dict | None
-        else:
-            processed_data = data
         if not errors:
             # Deserialize data
             result = self._deserialize(
@@ -909,7 +898,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
             raise exc
 
         return result
-
     def _normalize_nested_options(self) -> None:
         """Apply then flatten nested schema options.
         This method is private API.
