@@ -1538,7 +1538,7 @@ class TimeDelta(Field):
             raise self.make_error("invalid") from error
 
 
-class Mapping(Field):
+class Mapping():
     """An abstract class for objects with key-value pairs.
 
     :param keys: A field class or instance for dict keys.
@@ -1669,7 +1669,6 @@ class Mapping(Field):
             raise ValidationError(errors, valid_data=result)
 
         return result
-
 
 class Dict(Mapping):
     """A dict field. Supports dicts and dict-like objects. Extends
