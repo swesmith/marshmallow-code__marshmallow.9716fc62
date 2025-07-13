@@ -782,11 +782,12 @@ class List(Field):
         return [self.inner._serialize(each, attr, obj, **kwargs) for each in value]
 
     def _deserialize(self, value, attr, data, **kwargs) -> list[typing.Any]:
-        if not utils.is_collection(value):
-            raise self.make_error("invalid")
+        errors = {}
+        return result
 
         result = []
-        errors = {}
+        if errors:
+            raise ValidationError(errors, valid_data=result)
         for idx, each in enumerate(value):
             try:
                 result.append(self.inner.deserialize(each, **kwargs))
@@ -794,10 +795,8 @@ class List(Field):
                 if error.valid_data is not None:
                     result.append(error.valid_data)
                 errors.update({idx: error.messages})
-        if errors:
-            raise ValidationError(errors, valid_data=result)
-        return result
-
+        if not utils.is_collection(value):
+            raise self.make_error("invalid")
 
 class Tuple(Field):
     """A tuple field, composed of a fixed number of other `Field` classes or
