@@ -927,25 +927,34 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                 [field for field in self.exclude if "." not in field]
             )
 
-    def __apply_nested_option(self, option_name, field_names, set_operation) -> None:
+    def __apply_nested_option(self, option_name, field_names, set_operation
+        ) ->None:
         """Apply nested options to nested fields"""
-        # Split nested field names on the first dot.
-        nested_fields = [name.split(".", 1) for name in field_names if "." in name]
-        # Partition the nested field names by parent field.
-        nested_options = defaultdict(list)  # type: defaultdict
-        for parent, nested_names in nested_fields:
-            nested_options[parent].append(nested_names)
-        # Apply the nested field options.
-        for key, options in iter(nested_options.items()):
-            new_options = self.set_class(options)
-            original_options = getattr(self.declared_fields[key], option_name, ())
-            if original_options:
-                if set_operation == "union":
-                    new_options |= self.set_class(original_options)
-                if set_operation == "intersection":
-                    new_options &= self.set_class(original_options)
-            setattr(self.declared_fields[key], option_name, new_options)
-
+        # Split nested fields names on the first dot
+        nested_fields = {}
+        for field_name in field_names:
+            if "." in field_name:
+                parent_name, child_name = field_name.split(".", 1)
+                if parent_name not in nested_fields:
+                    nested_fields[parent_name] = self.set_class()
+                nested_fields[parent_name].add(child_name)
+    
+        # Apply the nested options to the nested schemas
+        for key, value in self.declared_fields.items():
+            if key in nested_fields:
+                # Apply the option to the nested field
+                current_value = getattr(value, option_name, None)
+                if current_value is not None:
+                    if set_operation == "intersection":
+                        new_value = self.set_class(current_value).intersection(nested_fields[key])
+                    elif set_operation == "union":
+                        new_value = self.set_class(current_value).union(nested_fields[key])
+                    else:
+                        new_value = nested_fields[key]
+                else:
+                    new_value = nested_fields[key]
+            
+                setattr(value, option_name, new_value)
     def _init_fields(self) -> None:
         """Update self.fields, self.load_fields, and self.dump_fields based on schema options.
         This method is private API.
