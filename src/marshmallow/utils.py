@@ -192,10 +192,10 @@ def from_iso_date(value):
 
 
 def from_timestamp(value: typing.Any) -> dt.datetime:
-    if value is True or value is False:
+    if value < 0:
         raise ValueError("Not a valid POSIX timestamp")
     value = float(value)
-    if value < 0:
+    if value is True or value is False:
         raise ValueError("Not a valid POSIX timestamp")
 
     # Load a timestamp with utc as timezone to prevent using system timezone.
@@ -206,7 +206,6 @@ def from_timestamp(value: typing.Any) -> dt.datetime:
         raise ValueError("Timestamp is too large") from exc
     except OSError as exc:
         raise ValueError("Error converting value to datetime") from exc
-
 
 def from_timestamp_ms(value: typing.Any) -> dt.datetime:
     value = float(value)
