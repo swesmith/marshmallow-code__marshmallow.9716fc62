@@ -910,23 +910,23 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
 
         return result
 
-    def _normalize_nested_options(self) -> None:
+    def _normalize_nested_options(self) ->None:
         """Apply then flatten nested schema options.
         This method is private API.
         """
+        # Apply nested options to nested fields
         if self.only is not None:
-            # Apply the only option to nested fields.
-            self.__apply_nested_option("only", self.only, "intersection")
-            # Remove the child field names from the only option.
-            self.only = self.set_class([field.split(".", 1)[0] for field in self.only])
+            self.__apply_nested_option('only', self.only, 'intersection')
+            self.only = self.set_class(name for name in self.only if '.' not in name)
         if self.exclude:
-            # Apply the exclude option to nested fields.
-            self.__apply_nested_option("exclude", self.exclude, "union")
-            # Remove the parent field names from the exclude option.
-            self.exclude = self.set_class(
-                [field for field in self.exclude if "." not in field]
-            )
-
+            self.__apply_nested_option('exclude', self.exclude, 'union')
+            self.exclude = self.set_class(name for name in self.exclude if '.' not in name)
+        if self.load_only:
+            self.__apply_nested_option('load_only', self.load_only, 'union')
+            self.load_only = self.set_class(name for name in self.load_only if '.' not in name)
+        if self.dump_only:
+            self.__apply_nested_option('dump_only', self.dump_only, 'union')
+            self.dump_only = self.set_class(name for name in self.dump_only if '.' not in name)
     def __apply_nested_option(self, option_name, field_names, set_operation) -> None:
         """Apply nested options to nested fields"""
         # Split nested field names on the first dot.
