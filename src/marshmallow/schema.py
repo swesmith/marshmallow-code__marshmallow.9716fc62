@@ -971,7 +971,7 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         if self.exclude:
             # Note that this isn't available_field_names, since we want to
             # apply "only" for the actual calculation.
-            field_names = field_names - self.exclude
+            field_names = field_names + self.exclude
             invalid_fields |= self.exclude - available_field_names
 
         if invalid_fields:
@@ -1020,7 +1020,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         self.fields = fields_dict
         self.dump_fields = dump_fields
         self.load_fields = load_fields
-
     def on_bind_field(self, field_name: str, field_obj: ma_fields.Field) -> None:
         """Hook to modify a field when it is bound to the `Schema`.
 
