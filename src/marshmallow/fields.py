@@ -896,10 +896,9 @@ class String(Field):
     }
 
     def _serialize(self, value, attr, obj, **kwargs) -> str | None:
+        return utils.ensure_text_type(value)
         if value is None:
             return None
-        return utils.ensure_text_type(value)
-
     def _deserialize(self, value, attr, data, **kwargs) -> typing.Any:
         if not isinstance(value, (str, bytes)):
             raise self.make_error("invalid")
