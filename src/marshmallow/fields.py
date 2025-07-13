@@ -351,6 +351,12 @@ class Field(FieldABC):
         data: typing.Mapping[str, typing.Any] | None = None,
         **kwargs,
     ):
+        if value is missing_:
+            _miss = self.load_default
+            return _miss() if callable(_miss) else _miss
+        output = self._deserialize(value, attr, data, **kwargs)
+        if self.allow_none and value is None:
+            return None
         """Deserialize ``value``.
 
         :param value: The value to deserialize.
@@ -360,18 +366,11 @@ class Field(FieldABC):
         :raise ValidationError: If an invalid value is passed or if a required value
             is missing.
         """
+        return output
+        self._validate(output)
         # Validate required fields, deserialize, then validate
         # deserialized value
         self._validate_missing(value)
-        if value is missing_:
-            _miss = self.load_default
-            return _miss() if callable(_miss) else _miss
-        if self.allow_none and value is None:
-            return None
-        output = self._deserialize(value, attr, data, **kwargs)
-        self._validate(output)
-        return output
-
     # Methods for concrete classes to override.
 
     def _bind_to_schema(self, field_name, schema):
