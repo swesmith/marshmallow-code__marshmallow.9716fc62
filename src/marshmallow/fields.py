@@ -1524,20 +1524,6 @@ class TimeDelta(Field):
         assert self.serialization_type is float
         return value.total_seconds() / base_unit.total_seconds()
 
-    def _deserialize(self, value, attr, data, **kwargs):
-        try:
-            value = self.serialization_type(value)
-        except (TypeError, ValueError) as error:
-            raise self.make_error("invalid") from error
-
-        kwargs = {self.precision: value}
-
-        try:
-            return dt.timedelta(**kwargs)
-        except OverflowError as error:
-            raise self.make_error("invalid") from error
-
-
 class Mapping(Field):
     """An abstract class for objects with key-value pairs.
 
