@@ -1079,22 +1079,6 @@ class Decimal(Number):
         "special": "Special numeric values (nan or infinity) are not permitted."
     }
 
-    def __init__(
-        self,
-        places: int | None = None,
-        rounding: str | None = None,
-        *,
-        allow_nan: bool = False,
-        as_string: bool = False,
-        **kwargs,
-    ):
-        self.places = (
-            decimal.Decimal((0, (1,), -places)) if places is not None else None
-        )
-        self.rounding = rounding
-        self.allow_nan = allow_nan
-        super().__init__(as_string=as_string, **kwargs)
-
     # override Number
     def _format_num(self, value):
         num = decimal.Decimal(str(value))
@@ -1106,19 +1090,8 @@ class Decimal(Number):
         return num
 
     # override Number
-    def _validated(self, value):
-        try:
-            num = super()._validated(value)
-        except decimal.InvalidOperation as error:
-            raise self.make_error("invalid") from error
-        if not self.allow_nan and (num.is_nan() or num.is_infinite()):
-            raise self.make_error("special")
-        return num
-
-    # override Number
     def _to_string(self, value):
         return format(value, "f")
-
 
 class Boolean(Field):
     """A boolean field.
