@@ -106,60 +106,46 @@ class URL(Validator):
         def __init__(self):
             self._memoized = {}
 
-        def _regex_generator(
-            self, relative: bool, absolute: bool, require_tld: bool
-        ) -> typing.Pattern:
-            hostname_variants = [
-                # a normal domain name, expressed in [A-Z0-9] chars with hyphens allowed only in the middle
-                # note that the regex will be compiled with IGNORECASE, so these are upper and lowercase chars
-                (
-                    r"(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+"
-                    r"(?:[A-Z]{2,6}\.?|[A-Z0-9-]{2,}\.?)"
-                ),
-                # or the special string 'localhost'
-                r"localhost",
-                # or IPv4
-                r"\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}",
-                # or IPv6
-                r"\[[A-F0-9]*:[A-F0-9:]+\]",
-            ]
-            if not require_tld:
-                # allow dotless hostnames
-                hostname_variants.append(r"(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.?)")
-
-            absolute_part = "".join(
-                (
-                    # scheme (e.g. 'https://', 'ftp://', etc)
-                    # this is validated separately against allowed schemes, so in the regex
-                    # we simply want to capture its existence
-                    r"(?:[a-z0-9\.\-\+]*)://",
-                    # userinfo, for URLs encoding authentication
-                    # e.g. 'ftp://foo:bar@ftp.example.org/'
-                    r"(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?",
-                    # netloc, the hostname/domain part of the URL plus the optional port
-                    r"(?:",
-                    "|".join(hostname_variants),
-                    r")",
-                    r"(?::\d+)?",
-                )
-            )
-            relative_part = r"(?:/?|[/?]\S+)\Z"
-
+        def _regex_generator(self, relative: bool, absolute: bool, require_tld: bool
+            ) -> typing.Pattern:
+            """Generate a regex pattern for URL validation based on the given parameters.
+    
+            :param relative: Whether to allow relative URLs
+            :param absolute: Whether to allow absolute URLs
+            :param require_tld: Whether to require a top-level domain in the hostname
+            :return: A compiled regex pattern for URL validation
+            """
+            tld_part = r"\.[a-z]{2,63}" if require_tld else ""
+            host_pattern = r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)" + tld_part
+            host_pattern = r"localhost|" + host_pattern
+            ipv4_pattern = r"(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)"
+    
+            # Host can be a hostname or an IP address
+            host = rf"(?:{host_pattern}|{ipv4_pattern})"
+    
+            # Port is optional
+            port = r"(?::\d+)?"
+    
+            # Path, query, and fragment parts
+            path = r"(?:/[^/\s]*)?"
+            query = r"(?:\?[^\s]*)?"
+            fragment = r"(?:#[^\s]*)?"
+    
+            # Patterns for absolute and relative URLs
+            absolute_pattern = rf"(?:(?:[a-z0-9\.\-\+]*)://){host}{port}{path}{query}{fragment}"
+            relative_pattern = rf"(?:/{path}{query}{fragment}|{path}{query}{fragment})"
+    
+            # Combine patterns based on parameters
+            patterns = []
+            if absolute:
+                patterns.append(absolute_pattern)
             if relative:
-                if absolute:
-                    parts: tuple[str, ...] = (
-                        r"^(",
-                        absolute_part,
-                        r")?",
-                        relative_part,
-                    )
-                else:
-                    parts = (r"^", relative_part)
-            else:
-                parts = (r"^", absolute_part, relative_part)
-
-            return re.compile("".join(parts), re.IGNORECASE)
-
+                patterns.append(relative_pattern)
+    
+            # Join patterns with OR operator
+            regex = "|".join(f"(?:{pattern})" for pattern in patterns)
+    
+            return re.compile(rf"^(?:{regex})$", re.IGNORECASE)
         def __call__(
             self, relative: bool, absolute: bool, require_tld: bool
         ) -> typing.Pattern:
