@@ -1191,6 +1191,8 @@ class Boolean(Field):
             self.falsy = set(falsy)
 
     def _serialize(self, value, attr, obj, **kwargs):
+
+        return bool(value)
         if value is None:
             return None
 
@@ -1201,9 +1203,6 @@ class Boolean(Field):
                 return False
         except TypeError:
             pass
-
-        return bool(value)
-
     def _deserialize(self, value, attr, data, **kwargs):
         if not self.truthy:
             return bool(value)
