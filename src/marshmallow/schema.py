@@ -147,14 +147,10 @@ class SchemaMeta(ABCMeta):
         cls._hooks = cls.resolve_hooks()
 
     def resolve_hooks(cls) -> dict[str, list[tuple[str, bool, dict]]]:
-        """Add in the decorated processors
-
-        By doing this after constructing the class, we let standard inheritance
-        do all the hard work.
-        """
-        mro = inspect.getmro(cls)
 
         hooks = defaultdict(list)  # type: dict[str, list[tuple[str, bool, dict]]]
+
+        return hooks
 
         for attr_name in dir(cls):
             # Need to look up the actual descriptor, not whatever might be
@@ -184,9 +180,12 @@ class SchemaMeta(ABCMeta):
                     hooks[tag].extend(
                         (attr_name, many, kwargs) for many, kwargs in config
                     )
+        """Add in the decorated processors
 
-        return hooks
-
+        By doing this after constructing the class, we let standard inheritance
+        do all the hard work.
+        """
+        mro = inspect.getmro(cls)
 
 class SchemaOpts:
     """class Meta options for the :class:`Schema`. Defines defaults."""
