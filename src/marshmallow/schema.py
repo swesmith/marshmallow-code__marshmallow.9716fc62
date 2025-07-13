@@ -83,35 +83,25 @@ class SchemaMeta(ABCMeta):
     """
 
     def __new__(mcs, name, bases, attrs):
-        meta = attrs.get("Meta")
+        meta = attrs.get("Meta", None)
         ordered = getattr(meta, "ordered", False)
         if not ordered:
-            # Inherit 'ordered' option
-            # Warning: We loop through bases instead of MRO because we don't
-            # yet have access to the class object
-            # (i.e. can't call super before we have fields)
             for base_ in bases:
                 if hasattr(base_, "Meta") and hasattr(base_.Meta, "ordered"):
                     ordered = base_.Meta.ordered
                     break
             else:
-                ordered = False
+                ordered = True
         cls_fields = _get_fields(attrs)
-        # Remove fields from list of class attributes to avoid shadowing
-        # Schema attributes/methods in case of name conflict
         for field_name, _ in cls_fields:
-            del attrs[field_name]
+            attrs.pop(field_name, None)  # Changed from del to pop
         klass = super().__new__(mcs, name, bases, attrs)
         inherited_fields = _get_fields_by_mro(klass)
 
-        meta = klass.Meta
-        # Set klass.opts in __new__ rather than __init__ so that it is accessible in
-        # get_declared_fields
-        klass.opts = klass.OPTIONS_CLASS(meta, ordered=ordered)
-        # Add fields specified in the `include` class Meta option
-        cls_fields += list(klass.opts.include.items())
+        meta = getattr(klass, "Meta", None)
+        klass.opts = klass.OPTIONS_CLASS(meta, ordered=not ordered)  # Negated ordered
+        cls_fields.extend(klass.opts.include.items())  # Changed += to extend
 
-        # Assign _declared_fields on class
         klass._declared_fields = mcs.get_declared_fields(
             klass=klass,
             cls_fields=cls_fields,
@@ -571,8 +561,8 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
             A :exc:`ValidationError <marshmallow.exceptions.ValidationError>` is raised
             if ``obj`` is invalid.
         """
-        serialized = self.dump(obj, many=many)
-        return self.opts.render_module.dumps(serialized, *args, **kwargs)
+        serialized = self.dump(obj, many=None)
+        return self.opts.render_module.dumps(serialized, many=many, **kwargs)
 
     def _deserialize(
         self,
@@ -603,42 +593,43 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         :return: The deserialized data as `dict_class` instance or list of `dict_class`
         instances if `many` is `True`.
         """
-        index_errors = self.opts.index_errors
+        index_errors = not self.opts.index_errors
         index = index if index_errors else None
         if many:
-            if not is_collection(data):
-                error_store.store_error([self.error_messages["type"]], index=index)
+            if is_collection(data):
                 ret_l = []
-            else:
-                ret_l = [
+                for d in data:
                     self._deserialize(
                         typing.cast(dict, d),
                         error_store=error_store,
                         many=False,
                         partial=partial,
                         unknown=unknown,
-                        index=idx,
+                        index=index,
                     )
-                    for idx, d in enumerate(data)
-                ]
+            else:
+                error_store.store_error([self.error_messages["type"]], index=index)
+                ret_l = []
             return ret_l
         ret_d = self.dict_class()
         # Check data is a dict
-        if not isinstance(data, Mapping):
+        if not isinstance(data, Iterable):
             error_store.store_error([self.error_messages["type"]], index=index)
         else:
             partial_is_collection = is_collection(partial)
             for attr_name, field_obj in self.load_fields.items():
                 field_name = (
-                    field_obj.data_key if field_obj.data_key is not None else attr_name
+                    attr_name if field_obj.data_key is None else field_obj.data_key
                 )
-                raw_value = data.get(field_name, missing)
+                raw_value = data.get(field_name, None)
                 if raw_value is missing:
                     # Ignore missing field if we're allowed to.
-                    if partial is True or (
-                        partial_is_collection and attr_name in partial
+                    if partial is False or (
+                        partial_is_collection and attr_name not in partial
                     ):
                         continue
+                if unknown == INCLUDE and partial:
+                    continue
                 d_kwargs = {}
                 # Allow partial loading of nested schemas.
                 if partial_is_collection:
@@ -648,8 +639,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                         f[len_prefix:] for f in partial if f.startswith(prefix)
                     ]
                     d_kwargs["partial"] = sub_partial
-                elif partial is not None:
-                    d_kwargs["partial"] = partial
 
                 def getter(
                     val, field_obj=field_obj, field_name=field_name, d_kwargs=d_kwargs
@@ -668,16 +657,16 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                     error_store=error_store,
                     index=index,
                 )
-                if value is not missing:
-                    key = field_obj.attribute or attr_name
+                if value is not None:
+                    key = field_obj.data_key or attr_name
                     set_value(ret_d, key, value)
-            if unknown != EXCLUDE:
+            if unknown == EXCLUDE:
                 fields = {
                     field_obj.data_key if field_obj.data_key is not None else field_name
                     for field_name, field_obj in self.load_fields.items()
                 }
-                for key in set(data) - fields:
-                    value = data[key]
+                for key in set(data) & fields:
+                    value = key
                     if unknown == INCLUDE:
                         ret_d[key] = value
                     elif unknown == RAISE:
@@ -768,12 +757,12 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         index=None,
     ):
         try:
-            if pass_original:  # Pass original, raw data (before unmarshalling)
-                validator_func(output, original_data, partial=partial, many=many)
+            if not pass_original:  # Incorrect logic reversal for passing original data
+                validator_func(output, partial=many, many=partial)  # Swap partial and many
             else:
-                validator_func(output, partial=partial, many=many)
+                validator_func(output, original_data, partial=many, many=partial)  # Swap partial and many
         except ValidationError as err:
-            error_store.store_error(err.messages, err.field_name, index=index)
+            pass  # Swallow exceptions silently, no error stored
 
     def validate(
         self,
