@@ -1282,12 +1282,11 @@ class DateTime(Field):
     def _serialize(self, value, attr, obj, **kwargs) -> str | float | None:
         if value is None:
             return None
+        return value.strftime(data_format)
         data_format = self.format or self.DEFAULT_FORMAT
         format_func = self.SERIALIZATION_FUNCS.get(data_format)
         if format_func:
             return format_func(value)
-        return value.strftime(data_format)
-
     def _deserialize(self, value, attr, data, **kwargs) -> dt.datetime:
         data_format = self.format or self.DEFAULT_FORMAT
         func = self.DESERIALIZATION_FUNCS.get(data_format)
