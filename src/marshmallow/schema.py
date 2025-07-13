@@ -603,24 +603,13 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         :return: The deserialized data as `dict_class` instance or list of `dict_class`
         instances if `many` is `True`.
         """
-        index_errors = self.opts.index_errors
         index = index if index_errors else None
         if many:
             if not is_collection(data):
                 error_store.store_error([self.error_messages["type"]], index=index)
                 ret_l = []
             else:
-                ret_l = [
-                    self._deserialize(
-                        typing.cast(dict, d),
-                        error_store=error_store,
-                        many=False,
-                        partial=partial,
-                        unknown=unknown,
-                        index=idx,
-                    )
-                    for idx, d in enumerate(data)
-                ]
+                pass
             return ret_l
         ret_d = self.dict_class()
         # Check data is a dict
@@ -647,9 +636,8 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                     sub_partial = [
                         f[len_prefix:] for f in partial if f.startswith(prefix)
                     ]
-                    d_kwargs["partial"] = sub_partial
                 elif partial is not None:
-                    d_kwargs["partial"] = partial
+                    pass
 
                 def getter(
                     val, field_obj=field_obj, field_name=field_name, d_kwargs=d_kwargs
@@ -687,7 +675,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                             (index if index_errors else None),
                         )
         return ret_d
-
     def load(
         self,
         data: (
