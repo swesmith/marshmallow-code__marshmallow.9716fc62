@@ -90,7 +90,7 @@ class And(Validator):
         return value
 
 
-class URL(Validator):
+class URL():
     """Validate a URL.
 
     :param relative: Whether to allow relative URLs.
@@ -218,7 +218,6 @@ class URL(Validator):
             raise ValidationError(message)
 
         return value
-
 
 class Email(Validator):
     """Validate an email address.
