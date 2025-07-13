@@ -1186,37 +1186,54 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                     partial=partial,
                 )
 
-    def _invoke_processors(
-        self,
-        tag: str,
-        *,
-        pass_many: bool,
-        data,
-        many: bool,
-        original_data=None,
-        **kwargs,
-    ):
-        for attr_name, hook_many, processor_kwargs in self._hooks[tag]:
-            if hook_many != pass_many:
+    def _invoke_processors(self, tag: str, *, pass_many: bool, data, many: bool,
+        original_data=None, **kwargs):
+        """Invoke processing methods for a tag.
+
+        :param tag: The processing method tag (e.g. 'pre_load')
+        :param pass_many: If True, pass many=True to the processing method,
+            otherwise pass the individual data elements
+        :param data: The data to process
+        :param many: Whether the data is a collection
+        :param original_data: Original data for the method
+        :param kwargs: Additional arguments to pass to the processor methods
+        """
+        processors = []
+        for attr_name, processor_many, processor_kwargs in self._hooks[tag]:
+            if processor_many != pass_many:
                 continue
-            # This will be a bound method.
+            # Use getattr instead of direct access for bound method
             processor = getattr(self, attr_name)
-            pass_original = processor_kwargs.get("pass_original", False)
+            processors.append((processor, processor_kwargs))
 
-            if many and not pass_many:
-                if pass_original:
-                    data = [
-                        processor(item, original, many=many, **kwargs)
-                        for item, original in zip(data, original_data)
-                    ]
-                else:
-                    data = [processor(item, many=many, **kwargs) for item in data]
-            else:
-                if pass_original:
-                    data = processor(data, original_data, many=many, **kwargs)
-                else:
-                    data = processor(data, many=many, **kwargs)
-        return data
+        if not processors:
+            return data
 
+        if pass_many:
+            for processor, processor_kwargs in processors:
+                try:
+                    data = processor(data, many=many, **processor_kwargs, **kwargs)
+                except ValidationError as err:
+                    raise err
+            return data
+        elif many:
+            result = []
+            for i, item in enumerate(data):
+                item_data = item
+                for processor, processor_kwargs in processors:
+                    try:
+                        item_data = processor(item_data, many=False, **processor_kwargs, **kwargs)
+                    except ValidationError as err:
+                        err.index = i
+                        raise err
+                result.append(item_data)
+            return result
+        else:
+            for processor, processor_kwargs in processors:
+                try:
+                    data = processor(data, many=many, **processor_kwargs, **kwargs)
+                except ValidationError as err:
+                    raise err
+            return data
 
 BaseSchema = Schema  # for backwards compatibility
