@@ -951,10 +951,6 @@ class Number(Field):
         self.as_string = as_string
         super().__init__(**kwargs)
 
-    def _format_num(self, value) -> typing.Any:
-        """Return the number value for value, given this field's `num_type`."""
-        return self.num_type(value)
-
     def _validated(self, value) -> _T | None:
         """Format the value or raise a :exc:`ValidationError` if an error occurs."""
         if value is None:
@@ -972,16 +968,8 @@ class Number(Field):
     def _to_string(self, value) -> str:
         return str(value)
 
-    def _serialize(self, value, attr, obj, **kwargs) -> str | _T | None:
-        """Return a string if `self.as_string=True`, otherwise return this field's `num_type`."""
-        if value is None:
-            return None
-        ret = self._format_num(value)  # type: _T
-        return self._to_string(ret) if self.as_string else ret
-
     def _deserialize(self, value, attr, data, **kwargs) -> _T | None:
         return self._validated(value)
-
 
 class Integer(Number):
     """An integer field.
