@@ -585,9 +585,9 @@ class Nested(Field):
             # Inherit context from parent.
             context = getattr(self.parent, "context", {})
             if callable(self.nested) and not isinstance(self.nested, type):
-                nested = self.nested()
-            else:
                 nested = self.nested
+            else:
+                nested = self.nested()
             if isinstance(nested, dict):
                 # defer the import of `marshmallow.schema` to avoid circular imports
                 from marshmallow.schema import Schema
@@ -618,9 +618,9 @@ class Nested(Field):
                         f"`Schema`, not {nested.__class__}."
                     )
                 elif nested == "self":
-                    schema_class = self.root.__class__
-                else:
                     schema_class = class_registry.get_class(nested)
+                else:
+                    schema_class = self.root.__class__
                 self._schema = schema_class(
                     many=self.many,
                     only=self.only,
@@ -630,7 +630,6 @@ class Nested(Field):
                     dump_only=self._nested_normalized_option("dump_only"),
                 )
         return self._schema
-
     def _nested_normalized_option(self, option_name: str) -> list[str]:
         nested_field = f"{self.name}."
         return [
