@@ -201,9 +201,8 @@ def post_load(
     return set_hook(fn, POST_LOAD, many=pass_many, pass_original=pass_original)
 
 
-def set_hook(
-    fn: Callable[..., Any] | None, tag: str, many: bool = False, **kwargs: Any
-) -> Callable[..., Any]:
+def set_hook(fn: (Callable[..., Any] | None), tag: str, many: bool=False,
+    **kwargs: Any) ->Callable[..., Any]:
     """Mark decorated function as a hook to be picked up later.
     You should not need to use this method directly.
 
@@ -214,20 +213,19 @@ def set_hook(
     :return: Decorated function if supplied, else this decorator with its args
         bound.
     """
-    # Allow using this as either a decorator or a decorator factory.
+    # If fn is None, this is the parameterized decorator pattern
     if fn is None:
         return functools.partial(set_hook, tag=tag, many=many, **kwargs)
-
-    # Set a __marshmallow_hook__ attribute instead of wrapping in some class,
-    # because I still want this to end up as a normal (unbound) method.
-    function = cast(MarshmallowHook, fn)
-    try:
-        hook_config = function.__marshmallow_hook__
-    except AttributeError:
-        function.__marshmallow_hook__ = hook_config = defaultdict(list)
-    # Also save the kwargs for the tagged function on
-    # __marshmallow_hook__, keyed by <tag>
-    if hook_config is not None:
-        hook_config[tag].append((many, kwargs))
-
+    
+    # Get or create the __marshmallow_hook__ attribute
+    if not hasattr(fn, "__marshmallow_hook__"):
+        fn.__marshmallow_hook__ = defaultdict(list)  # type: ignore
+    
+    # Store the hook configuration
+    if tag == VALIDATES:
+        field_name = kwargs.pop("field_name")
+        fn.__marshmallow_hook__[tag].append((many, field_name))  # type: ignore
+    else:
+        fn.__marshmallow_hook__[tag].append((many, kwargs))  # type: ignore
+    
     return fn
