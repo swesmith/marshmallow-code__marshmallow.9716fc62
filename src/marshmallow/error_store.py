@@ -15,15 +15,27 @@ class ErrorStore:
         self.errors = {}
 
     def store_error(self, messages, field_name=SCHEMA, index=None):
-        # field error  -> store/merge error messages under field name key
-        # schema error -> if string or list, store/merge under _schema key
-        #              -> if dict, store/merge with other top-level keys
-        if field_name != SCHEMA or not isinstance(messages, dict):
-            messages = {field_name: messages}
+        """Store validation errors for a field.
+    
+        Args:
+            messages: The error messages to store.
+            field_name: The field to store the error under. Default is SCHEMA,
+                which indicates that the error should be stored as a schema-level error.
+            index: Optional index to store the error at when the field is a collection.
+                If provided, the error will be stored at errors[field_name][index].
+        """
         if index is not None:
-            messages = {index: messages}
-        self.errors = merge_errors(self.errors, messages)
-
+            field_error = self.errors.get(field_name, {})
+            if not isinstance(field_error, dict):
+                field_error = {SCHEMA: field_error}
+            index_error = field_error.get(index, [])
+            field_error[index] = merge_errors(index_error, messages)
+            self.errors[field_name] = field_error
+        else:
+            if field_name in self.errors:
+                self.errors[field_name] = merge_errors(self.errors[field_name], messages)
+            else:
+                self.errors[field_name] = messages
 
 def merge_errors(errors1, errors2):
     """Deeply merge two error messages.
