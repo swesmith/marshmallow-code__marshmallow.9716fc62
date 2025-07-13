@@ -202,8 +202,10 @@ class URL(Validator):
         return self.error.format(input=value)
 
     def __call__(self, value: str) -> str:
-        message = self._format_error(value)
-        if not value:
+
+        regex = self._regex(self.relative, self.absolute, self.require_tld)
+
+        if not regex.search(value):
             raise ValidationError(message)
 
         # Check first if the scheme is valid
@@ -212,13 +214,10 @@ class URL(Validator):
             if scheme not in self.schemes:
                 raise ValidationError(message)
 
-        regex = self._regex(self.relative, self.absolute, self.require_tld)
-
-        if not regex.search(value):
-            raise ValidationError(message)
-
         return value
-
+        message = self._format_error(value)
+        if not value:
+            raise ValidationError(message)
 
 class Email(Validator):
     """Validate an email address.
