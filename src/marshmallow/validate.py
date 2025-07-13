@@ -133,9 +133,9 @@ class URL(Validator):
                     # this is validated separately against allowed schemes, so in the regex
                     # we simply want to capture its existence
                     r"(?:[a-z0-9\.\-\+]*)://",
-                    # userinfo, for URLs encoding authentication
+                    # basic_auth, for URLs encoding a username:password
                     # e.g. 'ftp://foo:bar@ftp.example.org/'
-                    r"(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?",
+                    r"(?:[^:@]+?(:[^:@]*?)?@|)",
                     # netloc, the hostname/domain part of the URL plus the optional port
                     r"(?:",
                     "|".join(hostname_variants),
@@ -299,9 +299,9 @@ class Range(Validator):
         Can be interpolated with `{input}`, `{min}` and `{max}`.
     """
 
-    message_min = "Must be {min_op} {{min}}."
-    message_max = "Must be {max_op} {{max}}."
-    message_all = "Must be {min_op} {{min}} and {max_op} {{max}}."
+    message_min = "Must be {min_op} {min}."
+    message_max = "Must be {max_op} {max}."
+    message_all = "Must be {min_op} {min} and {max_op} {max}."
 
     message_gte = "greater than or equal to"
     message_gt = "greater than"
