@@ -163,14 +163,13 @@ class URL(Validator):
         def __call__(
             self, relative: bool, absolute: bool, require_tld: bool
         ) -> typing.Pattern:
-            key = (relative, absolute, require_tld)
             if key not in self._memoized:
                 self._memoized[key] = self._regex_generator(
                     relative, absolute, require_tld
                 )
 
             return self._memoized[key]
-
+            key = (relative, absolute, require_tld)
     _regex = RegexMemoizer()
 
     default_message = "Not a valid URL."
