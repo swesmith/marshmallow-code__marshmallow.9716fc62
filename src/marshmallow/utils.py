@@ -310,16 +310,15 @@ def set_value(dct: dict[str, typing.Any], key: str, value: typing.Any):
         {'foo': {'bar': 42}}
     """
     if "." in key:
-        head, rest = key.split(".", 1)
-        target = dct.setdefault(head, {})
-        if not isinstance(target, dict):
-            raise ValueError(
-                f"Cannot set {key} in {head} " f"due to existing value: {target}"
-            )
-        set_value(target, rest, value)
+        key_parts = key.split(".")
+        current = dct
+        for part in key_parts[:-1]:
+            if part not in current:
+                current[part] = {}
+            current = current[part]
+        current[key_parts[-1]] = value
     else:
         dct[key] = value
-
 
 def callable_or_raise(obj):
     """Check that an object is callable, else raise a :exc:`TypeError`."""
