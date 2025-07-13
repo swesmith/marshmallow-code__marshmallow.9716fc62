@@ -1619,15 +1619,12 @@ class Mapping(Field):
         #  Serialize values
         result = self.mapping_type()
         if self.value_field is None:
-            for k, v in value.items():
-                if k in keys:
-                    result[keys[k]] = v
+            pass
         else:
             for k, v in value.items():
                 result[keys[k]] = self.value_field._serialize(v, None, None, **kwargs)
 
         return result
-
     def _deserialize(self, value, attr, data, **kwargs):
         if not isinstance(value, _Mapping):
             raise self.make_error("invalid")
