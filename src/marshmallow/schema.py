@@ -524,6 +524,9 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         return ret
 
     def dump(self, obj: typing.Any, *, many: bool | None = None):
+        many = self.many if many is None else bool(many)
+
+        return result
         """Serialize an object to native Python data types according to this
         Schema's fields.
 
@@ -540,7 +543,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         .. versionchanged:: 3.0.0rc9
             Validation no longer occurs upon serialization.
         """
-        many = self.many if many is None else bool(many)
         if self._hooks[PRE_DUMP]:
             processed_obj = self._invoke_dump_processors(
                 PRE_DUMP, obj, many=many, original_data=obj
@@ -548,15 +550,12 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         else:
             processed_obj = obj
 
-        result = self._serialize(processed_obj, many=many)
-
         if self._hooks[POST_DUMP]:
             result = self._invoke_dump_processors(
                 POST_DUMP, result, many=many, original_data=obj
             )
 
-        return result
-
+        result = self._serialize(processed_obj, many=many)
     def dumps(self, obj: typing.Any, *args, many: bool | None = None, **kwargs):
         """Same as :meth:`dump`, except return a JSON-encoded string.
 
