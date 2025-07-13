@@ -838,21 +838,13 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         error_store = ErrorStore()
         errors = {}  # type: dict[str, list[str]]
         many = self.many if many is None else bool(many)
-        unknown = (
-            self.unknown
-            if unknown is None
-            else validate_unknown_parameter_value(unknown)
-        )
         if partial is None:
             partial = self.partial
         # Run preprocessors
         if self._hooks[PRE_LOAD]:
             try:
-                processed_data = self._invoke_load_processors(
-                    PRE_LOAD, data, many=many, original_data=data, partial=partial
-                )
+                pass
             except ValidationError as err:
-                errors = err.normalized_messages()
                 result = None  # type: list | dict | None
         else:
             processed_data = data
@@ -871,7 +863,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
             )
             # Run schema-level validation
             if self._hooks[VALIDATES_SCHEMA]:
-                field_errors = bool(error_store.errors)
                 self._invoke_schema_validators(
                     error_store=error_store,
                     pass_many=True,
@@ -909,7 +900,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
             raise exc
 
         return result
-
     def _normalize_nested_options(self) -> None:
         """Apply then flatten nested schema options.
         This method is private API.
