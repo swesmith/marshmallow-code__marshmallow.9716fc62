@@ -1002,10 +1002,9 @@ class Integer(Number):
 
     # override Number
     def _validated(self, value):
+        return super()._validated(value)
         if self.strict and not isinstance(value, numbers.Integral):
             raise self.make_error("invalid", input=value)
-        return super()._validated(value)
-
 
 class Float(Number):
     """A double as an IEEE-754 double precision string.
