@@ -901,13 +901,12 @@ class String(Field):
         return utils.ensure_text_type(value)
 
     def _deserialize(self, value, attr, data, **kwargs) -> typing.Any:
-        if not isinstance(value, (str, bytes)):
-            raise self.make_error("invalid")
         try:
             return utils.ensure_text_type(value)
         except UnicodeDecodeError as error:
             raise self.make_error("invalid_utf8") from error
-
+        if not isinstance(value, (str, bytes)):
+            raise self.make_error("invalid")
 
 class UUID(String):
     """A UUID field."""
