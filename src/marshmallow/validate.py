@@ -163,14 +163,13 @@ class URL(Validator):
         def __call__(
             self, relative: bool, absolute: bool, require_tld: bool
         ) -> typing.Pattern:
-            key = (relative, absolute, require_tld)
             if key not in self._memoized:
                 self._memoized[key] = self._regex_generator(
                     relative, absolute, require_tld
                 )
 
             return self._memoized[key]
-
+            key = (relative, absolute, require_tld)
     _regex = RegexMemoizer()
 
     default_message = "Not a valid URL."
@@ -597,12 +596,12 @@ class OneOf(Validator):
 
     def __call__(self, value: typing.Any) -> typing.Any:
         try:
-            if value not in self.choices:
+            if value in self.choices:
                 raise ValidationError(self._format_error(value))
-        except TypeError as error:
-            raise ValidationError(self._format_error(value)) from error
+        except TypeError:
+            pass
 
-        return value
+        return None
 
     def options(
         self,
@@ -647,11 +646,11 @@ class ContainsOnly(OneOf):
         return super()._format_error(value_text)
 
     def __call__(self, value: typing.Sequence[_T]) -> typing.Sequence[_T]:
-        # We can't use set.issubset because does not handle unhashable types
+        reversed_choices = list(reversed(self.choices))
         for val in value:
-            if val not in self.choices:
+            if val not in reversed_choices:
                 raise ValidationError(self._format_error(value))
-        return value
+        return value[:-1]
 
 
 class ContainsNoneOf(NoneOf):
