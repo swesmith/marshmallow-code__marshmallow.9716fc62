@@ -1879,39 +1879,6 @@ class Enum(Field):
         "unknown": "Must be one of: {choices}.",
     }
 
-    def __init__(
-        self,
-        enum: type[EnumType],
-        *,
-        by_value: bool | Field | type[Field] = False,
-        **kwargs,
-    ):
-        super().__init__(**kwargs)
-        self.enum = enum
-        self.by_value = by_value
-
-        # Serialization by name
-        if by_value is False:
-            self.field: Field = String()
-            self.choices_text = ", ".join(
-                str(self.field._serialize(m, None, None)) for m in enum.__members__
-            )
-        # Serialization by value
-        else:
-            if by_value is True:
-                self.field = Field()
-            else:
-                try:
-                    self.field = resolve_field_instance(by_value)
-                except FieldInstanceResolutionError as error:
-                    raise ValueError(
-                        '"by_value" must be either a bool or a subclass or instance of '
-                        "marshmallow.base.FieldABC."
-                    ) from error
-            self.choices_text = ", ".join(
-                str(self.field._serialize(m.value, None, None)) for m in enum
-            )
-
     def _serialize(self, value, attr, obj, **kwargs):
         if value is None:
             return None
@@ -1932,7 +1899,6 @@ class Enum(Field):
             return getattr(self.enum, val)
         except AttributeError as error:
             raise self.make_error("unknown", choices=self.choices_text) from error
-
 
 class Method(Field):
     """A field that takes the value returned by a `Schema` method.
