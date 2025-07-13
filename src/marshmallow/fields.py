@@ -1097,14 +1097,13 @@ class Decimal(Number):
 
     # override Number
     def _format_num(self, value):
-        num = decimal.Decimal(str(value))
-        if self.allow_nan:
-            if num.is_nan():
-                return decimal.Decimal("NaN")  # avoid sNaN, -sNaN and -NaN
-        if self.places is not None and num.is_finite():
+        """Return the number value for value, given this field's `num_type`."""
+        if isinstance(value, (int, float)):
+            value = str(value)
+        num = self.num_type(value)
+        if self.places is not None:
             num = num.quantize(self.places, rounding=self.rounding)
         return num
-
     # override Number
     def _validated(self, value):
         try:
