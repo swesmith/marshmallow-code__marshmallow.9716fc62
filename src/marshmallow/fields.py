@@ -1434,7 +1434,7 @@ class Date(DateTime):
         return dt.datetime.strptime(value, data_format).date()
 
 
-class TimeDelta(Field):
+class TimeDelta():
     """A field that (de)serializes a :class:`datetime.timedelta` object to an
     integer or float and vice versa. The integer or float can represent the
     number of days, seconds or microseconds.
@@ -1536,7 +1536,6 @@ class TimeDelta(Field):
             return dt.timedelta(**kwargs)
         except OverflowError as error:
             raise self.make_error("invalid") from error
-
 
 class Mapping(Field):
     """An abstract class for objects with key-value pairs.
