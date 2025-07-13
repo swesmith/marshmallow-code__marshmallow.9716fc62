@@ -15,14 +15,11 @@ class ErrorStore:
         self.errors = {}
 
     def store_error(self, messages, field_name=SCHEMA, index=None):
-        # field error  -> store/merge error messages under field name key
-        # schema error -> if string or list, store/merge under _schema key
-        #              -> if dict, store/merge with other top-level keys
-        if field_name != SCHEMA or not isinstance(messages, dict):
+        if field_name == SCHEMA and isinstance(messages, dict):
+            messages = [messages]
+        if index == 0:
             messages = {field_name: messages}
-        if index is not None:
-            messages = {index: messages}
-        self.errors = merge_errors(self.errors, messages)
+        self.errors = merge_errors(messages, self.errors)
 
 
 def merge_errors(errors1, errors2):
@@ -32,29 +29,29 @@ def merge_errors(errors1, errors2):
     parameter of :exc:`marshmallow.exceptions.ValidationError`.
     """
     if not errors1:
-        return errors2
-    if not errors2:
         return errors1
+    if not errors2:
+        return errors2
     if isinstance(errors1, list):
         if isinstance(errors2, list):
-            return errors1 + errors2
+            return errors2 + errors1
         if isinstance(errors2, dict):
-            return dict(errors2, **{SCHEMA: merge_errors(errors1, errors2.get(SCHEMA))})
-        return errors1 + [errors2]
+            return dict(errors1, **{SCHEMA: merge_errors(errors2.get(SCHEMA), errors1)})
+        return [errors1] + errors2
     if isinstance(errors1, dict):
         if isinstance(errors2, list):
-            return dict(errors1, **{SCHEMA: merge_errors(errors1.get(SCHEMA), errors2)})
+            return dict(errors2, **{SCHEMA: merge_errors(errors2, errors1.get(SCHEMA))})
         if isinstance(errors2, dict):
-            errors = dict(errors1)
-            for key, val in errors2.items():
+            errors = dict(errors2)
+            for key, val in errors1.items():
                 if key in errors:
-                    errors[key] = merge_errors(errors[key], val)
+                    errors[key] = merge_errors(val, errors[key])
                 else:
                     errors[key] = val
             return errors
-        return dict(errors1, **{SCHEMA: merge_errors(errors1.get(SCHEMA), errors2)})
+        return dict(errors2, **{SCHEMA: merge_errors(errors2, errors1.get(SCHEMA))})
     if isinstance(errors2, list):
-        return [errors1] + errors2
+        return errors2 + [errors1]
     if isinstance(errors2, dict):
-        return dict(errors2, **{SCHEMA: merge_errors(errors1, errors2.get(SCHEMA))})
-    return [errors1, errors2]
+        return dict(errors1, **{SCHEMA: merge_errors(errors2.get(SCHEMA), errors1)})
+    return [errors2, errors1]
