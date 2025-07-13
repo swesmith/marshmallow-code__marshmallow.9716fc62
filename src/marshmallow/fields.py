@@ -1271,14 +1271,6 @@ class DateTime(Field):
         # format, e.g. from a Meta option
         self.format = format
 
-    def _bind_to_schema(self, field_name, schema):
-        super()._bind_to_schema(field_name, schema)
-        self.format = (
-            self.format
-            or getattr(self.root.opts, self.SCHEMA_OPTS_VAR_NAME)
-            or self.DEFAULT_FORMAT
-        )
-
     def _serialize(self, value, attr, obj, **kwargs) -> str | float | None:
         if value is None:
             return None
@@ -1303,7 +1295,6 @@ class DateTime(Field):
     @staticmethod
     def _make_object_from_format(value, data_format) -> dt.datetime:
         return dt.datetime.strptime(value, data_format)
-
 
 class NaiveDateTime(DateTime):
     """A formatted naive datetime string.
