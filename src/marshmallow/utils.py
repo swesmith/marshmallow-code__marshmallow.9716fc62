@@ -192,21 +192,9 @@ def from_iso_date(value):
 
 
 def from_timestamp(value: typing.Any) -> dt.datetime:
-    if value is True or value is False:
-        raise ValueError("Not a valid POSIX timestamp")
+    """Convert a POSIX timestamp to a datetime object in UTC."""
     value = float(value)
-    if value < 0:
-        raise ValueError("Not a valid POSIX timestamp")
-
-    # Load a timestamp with utc as timezone to prevent using system timezone.
-    # Then set timezone to None, to let the Field handle adding timezone info.
-    try:
-        return dt.datetime.fromtimestamp(value, tz=dt.timezone.utc).replace(tzinfo=None)
-    except OverflowError as exc:
-        raise ValueError("Timestamp is too large") from exc
-    except OSError as exc:
-        raise ValueError("Error converting value to datetime") from exc
-
+    return dt.datetime.fromtimestamp(value, tz=dt.timezone.utc)
 
 def from_timestamp_ms(value: typing.Any) -> dt.datetime:
     value = float(value)
