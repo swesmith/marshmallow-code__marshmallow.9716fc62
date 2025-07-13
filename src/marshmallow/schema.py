@@ -985,11 +985,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
             fields_dict[field_name] = field_obj
 
         load_fields, dump_fields = self.dict_class(), self.dict_class()
-        for field_name, field_obj in fields_dict.items():
-            if not field_obj.dump_only:
-                load_fields[field_name] = field_obj
-            if not field_obj.load_only:
-                dump_fields[field_name] = field_obj
 
         dump_data_keys = [
             field_obj.data_key if field_obj.data_key is not None else name
@@ -1020,7 +1015,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         self.fields = fields_dict
         self.dump_fields = dump_fields
         self.load_fields = load_fields
-
     def on_bind_field(self, field_name: str, field_obj: ma_fields.Field) -> None:
         """Hook to modify a field when it is bound to the `Schema`.
 
