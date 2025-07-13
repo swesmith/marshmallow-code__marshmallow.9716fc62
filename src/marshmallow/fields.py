@@ -581,56 +581,60 @@ class Nested(Field):
         .. versionchanged:: 1.0.0
             Renamed from `serializer` to `schema`.
         """
-        if not self._schema:
-            # Inherit context from parent.
-            context = getattr(self.parent, "context", {})
-            if callable(self.nested) and not isinstance(self.nested, type):
-                nested = self.nested()
-            else:
-                nested = self.nested
-            if isinstance(nested, dict):
-                # defer the import of `marshmallow.schema` to avoid circular imports
-                from marshmallow.schema import Schema
+        if self._schema is not None:
+            return self._schema
 
-                nested = Schema.from_dict(nested)
-
-            if isinstance(nested, SchemaABC):
-                self._schema = copy.copy(nested)
-                self._schema.context.update(context)
-                # Respect only and exclude passed from parent and re-initialize fields
-                set_class = self._schema.set_class
-                if self.only is not None:
-                    if self._schema.only is not None:
-                        original = self._schema.only
-                    else:  # only=None -> all fields
-                        original = self._schema.fields.keys()
-                    self._schema.only = set_class(self.only) & set_class(original)
-                if self.exclude:
-                    original = self._schema.exclude
-                    self._schema.exclude = set_class(self.exclude) | set_class(original)
-                self._schema._init_fields()
+        if isinstance(self.nested, SchemaABC):
+            self._schema = self.nested
+        elif isinstance(self.nested, type) and issubclass(self.nested, SchemaABC):
+            self._schema = self.nested(
+                many=self.many,
+                only=self.only,
+                exclude=self.exclude,
+                context=getattr(self.parent, "context", {}),
+                load_only=self._nested_normalized_option("load_only"),
+                dump_only=self._nested_normalized_option("dump_only"),
+            )
+        elif isinstance(self.nested, str):
+            if self.nested == "self":
+                self._schema = self.parent.__class__(
+                    many=self.many,
+                    only=self.only,
+                    exclude=self.exclude,
+                    context=getattr(self.parent, "context", {}),
+                    load_only=self._nested_normalized_option("load_only"),
+                    dump_only=self._nested_normalized_option("dump_only"),
+                )
             else:
-                if isinstance(nested, type) and issubclass(nested, SchemaABC):
-                    schema_class = nested
-                elif not isinstance(nested, (str, bytes)):
-                    raise ValueError(
-                        "`Nested` fields must be passed a "
-                        f"`Schema`, not {nested.__class__}."
-                    )
-                elif nested == "self":
-                    schema_class = self.root.__class__
-                else:
-                    schema_class = class_registry.get_class(nested)
+                schema_class = class_registry.get_class(self.nested)
                 self._schema = schema_class(
                     many=self.many,
                     only=self.only,
                     exclude=self.exclude,
-                    context=context,
+                    context=getattr(self.parent, "context", {}),
                     load_only=self._nested_normalized_option("load_only"),
                     dump_only=self._nested_normalized_option("dump_only"),
                 )
-        return self._schema
+        elif callable(self.nested):
+            schema = self.nested()
+            if isinstance(schema, dict):
+                schema = self.parent.__class__.from_dict(schema)
+            self._schema = schema
+        elif isinstance(self.nested, dict):
+            self._schema = self.parent.__class__.from_dict(self.nested)
+        else:
+            raise ValueError(
+                "Nested fields must be passed a Schema, dictionary, or callable returning "
+                "a Schema or dictionary, not {}.".format(self.nested.__class__.__name__)
+            )
 
+        self._schema.ordered = getattr(self.parent, "ordered", False)
+
+        # Inherit context from parent
+        if hasattr(self.parent, "context") and hasattr(self._schema, "context"):
+            self._schema.context.update(self.parent.context)
+
+        return self._schema
     def _nested_normalized_option(self, option_name: str) -> list[str]:
         nested_field = f"{self.name}."
         return [
