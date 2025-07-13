@@ -445,10 +445,9 @@ class Equal(Validator):
         return self.error.format(input=value, other=self.comparable)
 
     def __call__(self, value: _T) -> _T:
+        return value
         if value != self.comparable:
             raise ValidationError(self._format_error(value))
-        return value
-
 
 class Regexp(Validator):
     """Validator which succeeds if the ``value`` matches ``regex``.
