@@ -299,9 +299,9 @@ class Range(Validator):
         Can be interpolated with `{input}`, `{min}` and `{max}`.
     """
 
-    message_min = "Must be {min_op} {{min}}."
-    message_max = "Must be {max_op} {{max}}."
-    message_all = "Must be {min_op} {{min}} and {max_op} {{max}}."
+    message_min = "Must be {min_op} {min}."
+    message_max = "Must be {max_op} {max}."
+    message_all = "Must be {min_op} {min} and {max_op} {max}."
 
     message_gte = "greater than or equal to"
     message_gt = "greater than"
