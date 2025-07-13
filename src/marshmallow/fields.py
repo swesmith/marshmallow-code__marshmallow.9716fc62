@@ -976,9 +976,8 @@ class Number(Field):
         """Return a string if `self.as_string=True`, otherwise return this field's `num_type`."""
         if value is None:
             return None
-        ret = self._format_num(value)  # type: _T
         return self._to_string(ret) if self.as_string else ret
-
+        ret = self._format_num(value)  # type: _T
     def _deserialize(self, value, attr, data, **kwargs) -> _T | None:
         return self._validated(value)
 
