@@ -191,43 +191,35 @@ class SchemaMeta(ABCMeta):
 class SchemaOpts:
     """class Meta options for the :class:`Schema`. Defines defaults."""
 
-    def __init__(self, meta, ordered: bool = False):
-        self.fields = getattr(meta, "fields", ())
-        if not isinstance(self.fields, (list, tuple)):
-            raise ValueError("`fields` option must be a list or tuple.")
-        self.additional = getattr(meta, "additional", ())
-        if not isinstance(self.additional, (list, tuple)):
-            raise ValueError("`additional` option must be a list or tuple.")
+    def __init__(self, meta, ordered: bool=False):
+        """Initialize schema options with default values and values from meta"""
+        self.fields = getattr(meta, "fields", None)
+        self.additional = getattr(meta, "additional", None)
+        self.exclude = getattr(meta, "exclude", ())
         if self.fields and self.additional:
             raise ValueError(
                 "Cannot set both `fields` and `additional` options"
                 " for the same Schema."
             )
-        self.exclude = getattr(meta, "exclude", ())
-        if not isinstance(self.exclude, (list, tuple)):
-            raise ValueError("`exclude` must be a list or tuple.")
+    
+        self.many = getattr(meta, "many", False)
         self.dateformat = getattr(meta, "dateformat", None)
         self.datetimeformat = getattr(meta, "datetimeformat", None)
         self.timeformat = getattr(meta, "timeformat", None)
-        if hasattr(meta, "json_module"):
-            warnings.warn(
-                "The json_module class Meta option is deprecated. Use render_module instead.",
-                RemovedInMarshmallow4Warning,
-                stacklevel=2,
-            )
-            render_module = getattr(meta, "json_module", json)
-        else:
-            render_module = json
-        self.render_module = getattr(meta, "render_module", render_module)
+        self.render_module = getattr(meta, "render_module", json)
         self.ordered = getattr(meta, "ordered", ordered)
         self.index_errors = getattr(meta, "index_errors", True)
         self.include = getattr(meta, "include", {})
         self.load_only = getattr(meta, "load_only", ())
         self.dump_only = getattr(meta, "dump_only", ())
-        self.unknown = validate_unknown_parameter_value(getattr(meta, "unknown", RAISE))
+    
+        unknown_value = getattr(meta, "unknown", None)
+        if unknown_value is None:
+            self.unknown = RAISE
+        else:
+            self.unknown = validate_unknown_parameter_value(unknown_value)
+    
         self.register = getattr(meta, "register", True)
-        self.many = getattr(meta, "many", False)
-
 
 class Schema(base.SchemaABC, metaclass=SchemaMeta):
     """Base schema class with which to define custom schemas.
