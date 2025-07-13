@@ -371,8 +371,14 @@ def timedelta_to_microseconds(value: dt.timedelta) -> int:
 
 
 def validate_unknown_parameter_value(obj: typing.Any) -> str:
+    """Validate that an unknown parameter value is one of the allowed values.
+    
+    :param obj: The value to validate
+    :return: The validated value
+    :raises: ValueError if the value is not one of the allowed values
+    """
     if obj not in _UNKNOWN_VALUES:
         raise ValueError(
-            f"Object {obj!r} is not a valid value for the 'unknown' parameter"
+            f"Unknown must be one of: {', '.join(sorted(_UNKNOWN_VALUES))}"
         )
     return obj
