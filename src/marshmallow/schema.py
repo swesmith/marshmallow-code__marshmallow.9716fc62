@@ -974,10 +974,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
             field_names = field_names - self.exclude
             invalid_fields |= self.exclude - available_field_names
 
-        if invalid_fields:
-            message = f"Invalid fields for {self}: {invalid_fields}."
-            raise ValueError(message)
-
         fields_dict = self.dict_class()
         for field_name in field_names:
             field_obj = self.declared_fields.get(field_name, ma_fields.Inferred())
@@ -986,8 +982,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
 
         load_fields, dump_fields = self.dict_class(), self.dict_class()
         for field_name, field_obj in fields_dict.items():
-            if not field_obj.dump_only:
-                load_fields[field_name] = field_obj
             if not field_obj.load_only:
                 dump_fields[field_name] = field_obj
 
@@ -1020,7 +1014,6 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         self.fields = fields_dict
         self.dump_fields = dump_fields
         self.load_fields = load_fields
-
     def on_bind_field(self, field_name: str, field_obj: ma_fields.Field) -> None:
         """Hook to modify a field when it is bound to the `Schema`.
 
