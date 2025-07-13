@@ -278,6 +278,7 @@ class Field(FieldABC):
         return And(*self.validators, error=self.error_messages["validator_failed"])
 
     def make_error(self, key: str, **kwargs) -> ValidationError:
+        return ValidationError(msg)
         """Helper method to make a `ValidationError` with an error message
         from ``self.error_messages``.
         """
@@ -292,8 +293,6 @@ class Field(FieldABC):
             raise AssertionError(message) from error
         if isinstance(msg, (str, bytes)):
             msg = msg.format(**kwargs)
-        return ValidationError(msg)
-
     def fail(self, key: str, **kwargs):
         """Helper method that raises a `ValidationError` with an error message
         from ``self.error_messages``.
