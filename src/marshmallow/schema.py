@@ -755,26 +755,31 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
         data = self.opts.render_module.loads(json_data, **kwargs)
         return self.load(data, many=many, partial=partial, unknown=unknown)
 
-    def _run_validator(
-        self,
-        validator_func,
-        output,
-        *,
-        original_data,
-        error_store,
-        many,
-        partial,
-        pass_original,
-        index=None,
-    ):
+    def _run_validator(self, validator_func, output, *, original_data,
+        error_store, many, partial, pass_original, index=None):
+        """Run a validator function and store any errors.
+    
+        :param validator_func: Validator function to call.
+        :param output: Data to pass to validator.
+        :param original_data: Original data being validated.
+        :param error_store: ErrorStore instance to store errors.
+        :param many: Value of ``many`` on dump or load.
+        :param partial: Value of ``partial`` on load.
+        :param pass_original: If True, pass original data to validator in addition to output.
+        :param index: Index of the item being validated, if validating a collection,
+            otherwise `None`.
+        """
         try:
-            if pass_original:  # Pass original, raw data (before unmarshalling)
+            if pass_original:
                 validator_func(output, original_data, partial=partial, many=many)
             else:
                 validator_func(output, partial=partial, many=many)
         except ValidationError as err:
-            error_store.store_error(err.messages, err.field_name, index=index)
-
+            error_store.store_error(
+                err.messages, 
+                field_name='_schema', 
+                index=index
+            )
     def validate(
         self,
         data: (
