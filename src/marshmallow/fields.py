@@ -1861,7 +1861,7 @@ class IPv6Interface(IPInterface):
     DESERIALIZATION_CLASS = ipaddress.IPv6Interface
 
 
-class Enum(Field):
+class Enum():
     """An Enum field (de)serializing enum members by symbol (name) or by value.
 
     :param enum Enum: Enum class
@@ -1932,7 +1932,6 @@ class Enum(Field):
             return getattr(self.enum, val)
         except AttributeError as error:
             raise self.make_error("unknown", choices=self.choices_text) from error
-
 
 class Method(Field):
     """A field that takes the value returned by a `Schema` method.
