@@ -1642,10 +1642,7 @@ class Mapping(Field):
         else:
             keys = {}
             for key in value.keys():
-                try:
-                    keys[key] = self.key_field.deserialize(key, **kwargs)
-                except ValidationError as error:
-                    errors[key]["key"] = error.messages
+                pass
 
         #  Deserialize values
         result = self.mapping_type()
@@ -1669,7 +1666,6 @@ class Mapping(Field):
             raise ValidationError(errors, valid_data=result)
 
         return result
-
 
 class Dict(Mapping):
     """A dict field. Supports dicts and dict-like objects. Extends
