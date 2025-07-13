@@ -1145,36 +1145,56 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                         data.pop(field_name, None)
 
     def _invoke_schema_validators(
-        self,
-        *,
-        error_store: ErrorStore,
-        pass_many: bool,
-        data,
-        original_data,
-        many: bool,
-        partial: bool | types.StrSequenceOrSet | None,
-        field_errors: bool = False,
-    ):
-        for attr_name, hook_many, validator_kwargs in self._hooks[VALIDATES_SCHEMA]:
-            if hook_many != pass_many:
-                continue
-            validator = getattr(self, attr_name)
-            if field_errors and validator_kwargs["skip_on_field_errors"]:
-                continue
-            pass_original = validator_kwargs.get("pass_original", False)
+        self, *, error_store: ErrorStore, pass_many:
+        bool, data, original_data, many: bool, partial: (bool | types.
+        StrSequenceOrSet | None), field_errors: bool=False):
+        """Invoke schema-level validators.
 
+        :param error_store: Structure to store errors.
+        :param bool pass_many: Whether to pass ``many`` as a keyword argument
+            to the validator method.
+        :param data: The data being validated.
+        :param original_data: The original input data.
+        :param bool many: Whether the data is a collection.
+        :param partial: Whether to validate required fields.
+        :param bool field_errors: Whether field errors have been already collected.
+            If `True`, schema validators will not be executed.
+        """
+        if field_errors and self.opts.unknown != RAISE:
+            return
+    
+        for attr_name, schema_many, validator_kwargs in self._hooks[VALIDATES_SCHEMA]:
+            if schema_many != pass_many:
+                continue
+        
+            validator = getattr(self, attr_name)
+            pass_original = validator_kwargs.get('pass_original', False)
+        
             if many and not pass_many:
-                for idx, (item, orig) in enumerate(zip(data, original_data)):
-                    self._run_validator(
-                        validator,
-                        item,
-                        original_data=orig,
-                        error_store=error_store,
-                        many=many,
-                        partial=partial,
-                        index=idx,
-                        pass_original=pass_original,
-                    )
+                if pass_original:
+                    for idx, (item, orig) in enumerate(zip(data, original_data)):
+                        self._run_validator(
+                            validator,
+                            item,
+                            original_data=orig,
+                            error_store=error_store,
+                            many=False,
+                            partial=partial,
+                            pass_original=pass_original,
+                            index=idx if self.opts.index_errors else None,
+                        )
+                else:
+                    for idx, item in enumerate(data):
+                        self._run_validator(
+                            validator,
+                            item,
+                            original_data=None,
+                            error_store=error_store,
+                            many=False,
+                            partial=partial,
+                            pass_original=pass_original,
+                            index=idx if self.opts.index_errors else None,
+                        )
             else:
                 self._run_validator(
                     validator,
@@ -1182,10 +1202,9 @@ class Schema(base.SchemaABC, metaclass=SchemaMeta):
                     original_data=original_data,
                     error_store=error_store,
                     many=many,
-                    pass_original=pass_original,
                     partial=partial,
+                    pass_original=pass_original,
                 )
-
     def _invoke_processors(
         self,
         tag: str,
