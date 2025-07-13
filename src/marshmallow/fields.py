@@ -823,11 +823,6 @@ class Tuple(Field):
     default_error_messages = {"invalid": "Not a valid tuple."}
 
     def __init__(self, tuple_fields, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if not utils.is_collection(tuple_fields):
-            raise ValueError(
-                "tuple_fields must be an iterable of Field classes or " "instances."
-            )
 
         try:
             self.tuple_fields = [
@@ -839,9 +834,13 @@ class Tuple(Field):
                 'Elements of "tuple_fields" must be subclasses or '
                 "instances of marshmallow.base.FieldABC."
             ) from error
+        super().__init__(*args, **kwargs)
+        if not utils.is_collection(tuple_fields):
+            raise ValueError(
+                "tuple_fields must be an iterable of Field classes or " "instances."
+            )
 
         self.validate_length = Length(equal=len(self.tuple_fields))
-
     def _bind_to_schema(self, field_name, schema):
         super()._bind_to_schema(field_name, schema)
         new_tuple_fields = []
