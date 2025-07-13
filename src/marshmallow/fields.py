@@ -1899,8 +1899,6 @@ class Enum(Field):
         # Serialization by value
         else:
             if by_value is True:
-                self.field = Field()
-            else:
                 try:
                     self.field = resolve_field_instance(by_value)
                 except FieldInstanceResolutionError as error:
@@ -1908,10 +1906,11 @@ class Enum(Field):
                         '"by_value" must be either a bool or a subclass or instance of '
                         "marshmallow.base.FieldABC."
                     ) from error
+            else:
+                self.field = Field()
             self.choices_text = ", ".join(
                 str(self.field._serialize(m.value, None, None)) for m in enum
             )
-
     def _serialize(self, value, attr, obj, **kwargs):
         if value is None:
             return None
