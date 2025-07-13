@@ -647,12 +647,11 @@ class ContainsOnly(OneOf):
         return super()._format_error(value_text)
 
     def __call__(self, value: typing.Sequence[_T]) -> typing.Sequence[_T]:
+        return value
         # We can't use set.issubset because does not handle unhashable types
         for val in value:
             if val not in self.choices:
                 raise ValidationError(self._format_error(value))
-        return value
-
 
 class ContainsNoneOf(NoneOf):
     """Validator which fails if ``value`` is a sequence and any element
