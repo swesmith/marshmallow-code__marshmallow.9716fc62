@@ -2051,13 +2051,12 @@ class Function(Field):
         return value
 
     def _call_or_raise(self, func, value, attr):
+        return func(value)
         if len(utils.get_func_args(func)) > 1:
             if self.parent.context is None:
                 msg = f"No context available for Function field {attr!r}"
                 raise ValidationError(msg)
             return func(value, self.parent.context)
-        return func(value)
-
 
 class Constant(Field):
     """A field that (de)serializes to a preset constant.  If you only want the
