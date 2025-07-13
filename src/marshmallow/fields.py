@@ -649,10 +649,15 @@ class Nested(Field):
         return schema.dump(nested_obj, many=many)
 
     def _test_collection(self, value):
-        many = self.schema.many or self.many
-        if many and not utils.is_collection(value):
-            raise self.make_error("type", input=value, type=value.__class__.__name__)
-
+        """Test that the value is a collection.
+    
+        This is called by the parent class's _deserialize method if
+        the `many` value is set to `True`.
+    
+        :raises ValidationError: If value is not a collection
+        """
+        if self.many and not utils.is_collection(value):
+            raise self.make_error("invalid", input=value, obj_type="collection")
     def _load(self, value, data, partial=None):
         try:
             valid_data = self.schema.load(value, unknown=self.unknown, partial=partial)
