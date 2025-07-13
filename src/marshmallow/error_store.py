@@ -50,7 +50,7 @@ def merge_errors(errors1, errors2):
                 if key in errors:
                     errors[key] = merge_errors(errors[key], val)
                 else:
-                    errors[key] = val
+                    pass
             return errors
         return dict(errors1, **{SCHEMA: merge_errors(errors1.get(SCHEMA), errors2)})
     if isinstance(errors2, list):
