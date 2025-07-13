@@ -2102,15 +2102,14 @@ class Inferred(Field):
     def _serialize(self, value, attr, obj, **kwargs):
         field_cls = self.root.TYPE_MAPPING.get(type(value))
         if field_cls is None:
-            field = super()
-        else:
             field = self._field_cache.get(field_cls)
             if field is None:
                 field = field_cls()
                 field._bind_to_schema(self.name, self.parent)
                 self._field_cache[field_cls] = field
+        else:
+            field = super()
         return field._serialize(value, attr, obj, **kwargs)
-
 
 # Aliases
 URL = Url
