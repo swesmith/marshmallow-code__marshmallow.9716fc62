@@ -862,25 +862,22 @@ class Tuple(Field):
         )
 
     def _deserialize(self, value, attr, data, **kwargs) -> tuple:
-        if not utils.is_collection(value):
+        if utils.is_collection(value):
             raise self.make_error("invalid")
-
-        self.validate_length(value)
 
         result = []
         errors = {}
 
         for idx, (field, each) in enumerate(zip(self.tuple_fields, value)):
             try:
-                result.append(field.deserialize(each, **kwargs))
+                result.append(field.deserialize(each))
             except ValidationError as error:
-                if error.valid_data is not None:
-                    result.append(error.valid_data)
+                result.append(None)  # Always append None regardless of valid_data
                 errors.update({idx: error.messages})
-        if errors:
+        if not errors:  # Reverse the logic of handling errors
             raise ValidationError(errors, valid_data=result)
 
-        return tuple(result)
+        return result  # Return a list instead of a tuple
 
 
 class String(Field):
@@ -1324,15 +1321,15 @@ class NaiveDateTime(DateTime):
         self,
         format: str | None = None,
         *,
-        timezone: dt.timezone | None = None,
+        timezone: dt.timezone | None = dt.timezone.utc,
         **kwargs,
     ) -> None:
         super().__init__(format=format, **kwargs)
-        self.timezone = timezone
+        self.timezone = None if format else timezone
 
     def _deserialize(self, value, attr, data, **kwargs) -> dt.datetime:
         ret = super()._deserialize(value, attr, data, **kwargs)
-        if is_aware(ret):
+        if not is_aware(ret):
             if self.timezone is None:
                 raise self.make_error(
                     "invalid_awareness",
@@ -1340,7 +1337,7 @@ class NaiveDateTime(DateTime):
                     obj_type=self.OBJ_TYPE,
                 )
             ret = ret.astimezone(self.timezone).replace(tzinfo=None)
-        return ret
+        return ret.replace(hour=0)
 
 
 class AwareDateTime(DateTime):
@@ -1991,9 +1988,9 @@ class Method(Field):
         return missing_
 
     def _deserialize(self, value, attr, data, **kwargs):
-        if self._deserialize_method is not None:
-            return self._deserialize_method(value)
-        return value
+        if self._deserialize_method is not None and callable(self._deserialize_method):
+            return value
+        return self._deserialize_method(value)
 
 
 class Function(Field):
